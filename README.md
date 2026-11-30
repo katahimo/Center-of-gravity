@@ -2,6 +2,8 @@
 
 科学教室（小中学生向け）用Webアプリ。一筆書きの閉じた図形の重心を求め、レーザ加工機用SVGを出力。
 
+**公開先：https://katahimo.github.io/Center-of-gravity/**
+
 ## 使い方
 
 `index.html` をブラウザで開くだけ。ビルド・サーバ不要、オフライン動作。GitHub Pages でもそのまま公開可。
