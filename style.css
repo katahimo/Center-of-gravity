@@ -38,7 +38,6 @@ main {
 .cross { stroke: #1b3fd6; stroke-width: .8; fill: none; }
 .guessDot { fill: #8e44ad; stroke: #fff; stroke-width: .5; }
 .guessLabel, .numLabel { fill: #8e44ad; font-weight: bold; pointer-events: none; }
-.pivot { fill: #111; }
 
 .panel { display: flex; flex-direction: column; gap: 12px; }
 .step { background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(0, 40, 90, .12); }
@@ -95,5 +94,18 @@ dialog .btn.primary { width: auto; flex: 1; }
 .pdfBox { margin-top: 12px; padding-top: 10px; border-top: 2px dashed #cfe3f5; }
 .pdfBox .btn { margin-top: 6px; }
 #pdfInfo { margin: 6px 0 0; font-weight: bold; }
+
+#topDlg { width: min(900px, 96vw); }
+#topPanes { display: flex; gap: 10px; }
+#topPanes figure { flex: 1; min-width: 0; margin: 0; }
+#topPanes figcaption { font-weight: bold; text-align: center; }
+#topPanes canvas { display: block; width: 100%; height: min(48vh, 420px); border-radius: 12px; background: #dcebf7; }
+#topPaneC canvas { border: 3px solid #1b3fd6; }
+#topPaneG canvas { border: 3px solid #8e44ad; }
+.topState, .topSpeed { margin: 2px 0 0; text-align: center; font-variant-numeric: tabular-nums; }
+.topState { font-weight: bold; }
+.topSpeed { font-size: .88rem; color: #456; }
+[data-phase=fallen] .topState, [data-phase=stopped] .topState { color: #c0392b; }
+#topMsg { margin: 8px 0; font-weight: bold; }
 
 [hidden] { display: none !important; }
