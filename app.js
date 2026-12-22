@@ -16,7 +16,6 @@
     revealed: false,
     guesses: [],      // よそうの点（図形ごとに1つ）
     drawing: null,    // かいている途中の点列
-    spin: null,       // { raf }
   };
 
   /* ---------- 表示まわり ---------- */
@@ -98,9 +97,7 @@
     $('btnReveal').disabled = !ok || state.revealed;
     $('btnDownload').disabled = $('btnPdf').disabled = !(shown && shapes.some(s => s.inside));
     setHidden('pdfGapRow', !$('pdfTile').checked);
-    $('btnSpinC').disabled = !shown;
-    $('btnSpinG').disabled = !(shown && state.guesses.length);
-    $('btnStop').disabled = !state.spin;
+    $('btnSpin').disabled = !(shown && shapes.some(s => s.inside));
   }
 
   /* ---------- 形の登録 ---------- */
@@ -119,7 +116,6 @@
   }
 
   function rebuild() {
-    stopSpin();
     const cs = state.raw.map(r => r.drawn ? processDrawn(r.pts) : r.pts);
     state.res = Geo.analyze(cs);
     state.crossing = !!state.res && hasCrossing(cs);
@@ -164,7 +160,7 @@
   }
 
   stage.addEventListener('pointerdown', e => {
-    if (e.button > 0 || state.spin || state.drawing) return;
+    if (e.button > 0 || state.drawing) return;
     e.preventDefault();
     stage.setPointerCapture(e.pointerId);
     state.drawing = [toView(e)];
@@ -640,39 +636,19 @@
     render();
   });
 
-  function stopSpin() {
-    if (!state.spin) return;
-    cancelAnimationFrame(state.spin.raf);
-    state.spin = null;
-    $('pivots').innerHTML = '';
-    for (const g of shapeG.children) g.removeAttribute('transform');
-  }
+  // 点 p に じくをさせるか（じくの太さぶんの材料が まわりにある）
+  const holdsShaft = (p, s) => s.contours.every(u =>
+    Geo.pointInPolygon(p, u.pts) !== u.hole && Geo.distToContour(p, u.pts) * mmPerUnit() > holeDiameter() / 2);
 
-  // 図形ごとに、それぞれの軸（重心 or よそうの点）でまわす
-  function startSpin(useGuess) {
-    stopSpin();
-    const pivots = state.res.shapes.map((s, i) => (useGuess && guessFor(i)) || s.centroid);
-    $('pivots').innerHTML = pivots.map(p => `<circle class="pivot" r="1.2" cx="${p.x}" cy="${p.y}"/>`).join('');
-    const spin = state.spin = { raf: 0 };
-    let angle = 0, last = performance.now();
-    const tick = now => {
-      angle = (angle + (now - last) * 0.36) % 360;   // 1秒で1回転
-      last = now;
-      pivots.forEach((p, i) => {
-        const g = shapeG.children[i];
-        if (g) g.setAttribute('transform', `rotate(${angle.toFixed(2)} ${p.x} ${p.y})`);
-      });
-      spin.raf = requestAnimationFrame(tick);
-    };
-    spin.raf = requestAnimationFrame(tick);
-    setMsg(useGuess
-      ? 'よそうの点でまわすと、重心（十字のしるし）がぐるぐるうごく。これが「ぶれ」のもと！'
-      : '重心でまわすと、重さのまん中がうごかない。だから ぶれにくい！');
-    render();
-  }
-  $('btnSpinC').addEventListener('click', () => startSpin(false));
-  $('btnSpinG').addEventListener('click', () => startSpin(true));
-  $('btnStop').addEventListener('click', () => { stopSpin(); render(); });
+  $('btnSpin').addEventListener('click', () => {
+    const items = state.res.shapes.map((shape, i) => {
+      const g = guessFor(i);
+      const ok = !!g && holdsShaft(g, shape);
+      return { shape, guess: ok ? g : null, badGuess: !!g && !ok, label: numLabel(i) };
+    }).filter(it => holdsShaft(it.shape.centroid, it.shape));
+    if (!items.length) { setMsg('じくが太すぎて、重心にさせないよ。形を大きくするか、じくを細くしよう。', 'bad'); return; }
+    TopView.open(items, { unitCm: mmPerUnit() / 10, sizeMm: sizeMm(), shaftMm: holeDiameter() });
+  });
 
   /* ---------- 設定・ダウンロード ---------- */
 

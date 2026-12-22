@@ -25,7 +25,6 @@
       <g id="shapeG"></g>
       <polyline id="live"/>
       <line id="closer"/>
-      <g id="pivots"></g>
     </svg>
     <p id="gridNote">1マス = 10 mm</p>
     <div id="msg" role="status"></div>
@@ -66,10 +65,9 @@
 
     <div class="step">
       <h2><span class="num">3</span>まわしてみる</h2>
+      <p class="hint">じくをさしたコマを、たおれて止まるまで まわすよ。<b>重心</b>と<b>よそう</b>を ならべて くらべよう。</p>
       <div class="row">
-        <button id="btnSpinC" class="btn" disabled>🌀 重心でまわす</button>
-        <button id="btnSpinG" class="btn" disabled>🌀 よそうでまわす</button>
-        <button id="btnStop" class="btn" disabled>■ とめる</button>
+        <button id="btnSpin" class="btn primary" disabled>🌀 3Dでまわす</button>
       </div>
     </div>
 
@@ -128,6 +126,7 @@
         <li>物の写真（カラー）：わくのふちの色を背景とみなし、色のちがうかたまりを物体として輪郭化。無地に近い背景・背景とちがう色の物・真上からの撮影が向く。こいかげは物の一部になりやすい。AIモデル不使用、端末内で処理。</li>
         <li>線の絵の写真・画像（PNG / JPEG など）：白い紙にこい線でかき、紙だけが大きくうつるように撮影。二値化 → かすれ・とぎれをつなぐ → 線の内側を形として輪郭化。線が画面のふちにかかる形は読みこめない。確認画面でトリミング可（机・かげ・不要な線を外す。切りぬいた範囲を高解像度で再処理）。寸法情報がないので「大きさ」で指定。</li>
         <li>PDF：A4 たて、ベクター、色と線幅は SVG と同じ。「複製」を入れると（SVG も A4 サイズで同じならびに）、重ならないようにできるだけ多く敷きつめ、左下の余白にこ数（Copies）を表示。ふちの余白 5 mm。形が1種類のときは、数学の「格子充填」「二重格子充填」（形と 180° 回転した形を組にして規則的に並べる。凸図形なら面積の √3/2 ≒ 86.6% 以上うまることが証明されている）で規則的にならべ、あまった所を個別に回転させた形でうめる。形が複数のときは、用紙を形ごとの帯（横または縦）に分け、どの形もほぼ同じこ数になるよう帯の幅を決めて、帯ごとに格子でならべる。最適解とはかぎらない。</li>
+        <li>3Dのコマ：物理エンジン（Rapier）で重力・摩擦・ジャイロ効果を計算。板は厚さ 3 mm の木（0.7 g/cm³）、じくは「じくの太さ」の木の棒、板の高さは大きさの 1/4（10 mm 以上）と仮定。空気抵抗と摩擦の強さは おおよその値なので、まわる秒数は目安。左右は同じ条件で、ちがいは じくの位置だけ。</li>
         <li>データは端末内だけで処理。送信なし。</li>
       </ul>
     </details>
@@ -162,10 +161,41 @@
   </div>
 </dialog>
 
+<dialog id="topDlg">
+  <h2>コマをまわそう</h2>
+  <div id="topPanes">
+    <figure id="topPaneC">
+      <figcaption>重心にじく</figcaption>
+      <canvas id="topCanvasC"></canvas>
+      <p id="topStateC" class="topState"></p><p id="topSpeedC" class="topSpeed"></p>
+    </figure>
+    <figure id="topPaneG">
+      <figcaption>よそうにじく</figcaption>
+      <canvas id="topCanvasG"></canvas>
+      <p id="topStateG" class="topState"></p><p id="topSpeedG" class="topSpeed"></p>
+    </figure>
+  </div>
+  <p id="topMsg" role="status"></p>
+  <div class="field" id="topShapeField">
+    <label for="topShape">まわす形</label>
+    <select id="topShape"></select>
+  </div>
+  <div class="field">
+    <label for="topTurns">まわす速さ（1秒に <span id="topTurnsNum">15</span> 回転）</label>
+    <input id="topTurns" type="range" min="3" max="30" step="1" value="15">
+  </div>
+  <div class="row">
+    <button id="topAgain" class="btn primary">🌀 もういちど</button>
+    <button id="topClose" class="btn">とじる</button>
+  </div>
+</dialog>
+
 <div id="svgHost" aria-hidden="true"></div>
 <script src="geometry.js"></script>
 <script src="trace.js"></script>
 <script src="nest.js"></script>
+<script src="top-physics.js"></script>
+<script src="top-view.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
