@@ -49,7 +49,7 @@
     A -= Math.PI * r2; xx -= Math.PI * r2 * r2 / 4; zz -= Math.PI * r2 * r2 / 4;
     const x = sx / A, z = sz / A, rho = PLATE_DENSITY * dim.thickness;
     return {
-      mass: A * rho, x, z,
+      area: A, mass: A * rho, x, z,
       xx: (xx - A * x * x) * rho, zz: (zz - A * z * z) * rho, xz: (xz - A * x * z) * rho,
     };
   }
@@ -100,14 +100,64 @@
     };
   }
 
+  // じくの先を原点にした板の輪郭（cm）
+  const placePlate = (contours, pivot, unitCm) => contours.map(c => ({
+    hole: c.hole, pts: c.pts.map(p => ({ x: (p.x - pivot.x) * unitCm, y: (p.y - pivot.y) * unitCm })),
+  }));
+
+  // 回転を止めるトルク：空気 air × 角速度² ＋ じく先の摩擦 tip（一定）
+  const resistance = (plate, mass) => ({
+    air: AIR_DENSITY * AIR_DRAG * dragMoment(plate) * 5 / (4 * Math.PI),
+    tip: FRICTION * mass * GRAVITY * TIP_CONTACT * 2 / 3,
+  });
+
+  /* じく先を固定した「ねむりゴマ」が、角速度 w で立っていられるか（まっすぐ立った状態のまわりの線形安定性）。
+     3Dのコマは じく先がすべるため、A ≠ B のときの上限の速さは あてはまらない。
+     A ≧ B：じく先を通る横むきの主慣性モーメント、C：じくまわり、K = Mgh。
+     A = B なら (Cw)² > 4AK と同じ */
+  function standsAt(w, { A, B, C, K }) {
+    const kA = (C - A) * w * w - K, kB = (C - B) * w * w - K, G = (A + B - C) * w;
+    const b = A * kA + B * kB + G * G, c = kA * kB;
+    return b > 0 && c > 0 && b * b > 4 * A * B * c;
+  }
+
+  /* コマの理論値（説明画面用。シミュレーションには使わない）。引数は create と同じ。
+     首ふりの速さは対称コマの式で、横まわりの慣性に A と B の平均 I1 を使う */
+  function theory({ contours, pivot, unitCm, sizeMm, shaftMm, turns }) {
+    const dim = dimensions(sizeMm, shaftMm), plate = placePlate(contours, pivot, unitCm);
+    const m = plateMass(plate, dim), r = dim.shaftR, len = dim.length - dim.tipLength;
+    const rod = Math.PI * r * r * len * SHAFT_DENSITY, rodY = dim.length - len / 2;
+    const ball = 4 / 3 * Math.PI * dim.tipR ** 3 * SHAFT_DENSITY;
+    const mass = m.mass + rod + ball;
+    const height = (m.mass * dim.plateY + rod * rodY + ball * dim.tipR) / mass;
+    const offset2 = m.x * m.x + m.z * m.z;
+    const I3 = m.xx + m.zz + m.mass * offset2 + rod * r * r / 2 + ball * dim.tipR ** 2 * 2 / 5;
+    const sxx = m.xx + m.mass * m.x * m.x, szz = m.zz + m.mass * m.z * m.z, sxz = m.xz + m.mass * m.x * m.z;
+    const spread = Math.hypot((sxx - szz) / 2, sxz);
+    const I1 = (sxx + szz) / 2 + m.mass * (dim.thickness ** 2 / 12 + dim.plateY ** 2)
+      + rod * (r * r / 4 + len * len / 12 + rodY ** 2) + ball * dim.tipR ** 2 * 7 / 5;
+    const omega = turns * 2 * Math.PI, torque = mass * GRAVITY * height, L = I3 * omega;
+    const { air, tip } = resistance(plate, mass), k = Math.sqrt(air / tip);
+    const rest = L * L - 4 * I1 * torque, inertia = { A: I1 + spread, B: I1 - spread, C: I3, K: torque };
+    // I3 dω/dt = −(air ω² + tip) を解いた、角速度 w になるまでの時間
+    const timeTo = w => Math.max(0, I3 / Math.sqrt(air * tip) * (Math.atan(omega * k) - Math.atan(w * k)));
+    return {
+      dim, plate: m, mass, height, ...inertia, I1, I3, omega, torque, L, air, tip,
+      stands: w => standsAt(w, inertia),
+      offset: Math.sqrt(offset2) * m.mass / mass,
+      precession: rest > 0 ? 2 * torque / (L + Math.sqrt(rest)) : null,   // 立っていられない速さなら null
+      nutation: L / I1,
+      timeTo, speedAt: time => Math.tan(Math.max(0, Math.atan(omega * k) - time * Math.sqrt(air * tip) / I3)) / k,
+      friction: FRICTION, gravity: GRAVITY,
+    };
+  }
+
   /* RAPIER: 初期化ずみのエンジン
      contours: 図形の輪郭 [{ pts, hole }]、pivot: じくをさす点（同じ座標）
      unitCm: 1描画単位の長さ、sizeMm・shaftMm: 大きさ・じくの太さ、turns: はじめの回転数（回/秒） */
   function create(RAPIER, { contours, pivot, unitCm, sizeMm, shaftMm, turns }) {
     const dim = dimensions(sizeMm, shaftMm);
-    const plate = contours.map(c => ({
-      hole: c.hole, pts: c.pts.map(p => ({ x: (p.x - pivot.x) * unitCm, y: (p.y - pivot.y) * unitCm })),
-    }));
+    const plate = placePlate(contours, pivot, unitCm);
     const m = plateMass(plate, dim), t = dim.thickness;
     const hull = convexHull(Geo.simplifyClosed(plate[0].pts, 0.01));
     const rim = hull.flatMap(p => [{ x: p.x, y: dim.plateY - t / 2, z: p.y }, { x: p.x, y: dim.plateY + t / 2, z: p.y }]);
@@ -145,8 +195,7 @@
     body.setLinvel({ x: w0.y * r.z - w0.z * r.y, y: w0.z * r.x - w0.x * r.z, z: w0.x * r.y - w0.y * r.x }, true);
 
     const radius = Math.max(...hull.map(p => Math.hypot(p.x, p.y)));
-    const airTorque = AIR_DENSITY * AIR_DRAG * dragMoment(plate) * 5 / (4 * Math.PI);   // × 角速度²
-    const tipTorque = FRICTION * body.mass() * GRAVITY * TIP_CONTACT * 2 / 3;
+    const { air: airTorque, tip: tipTorque } = resistance(plate, body.mass());
 
     const sim = {
       dim, plate, radius,
@@ -203,7 +252,7 @@
     return sim;
   }
 
-  const TopPhysics = { create, plateMass, dragMoment, rotate };
+  const TopPhysics = { create, theory, plateMass, dragMoment, rotate };
   if (typeof module !== 'undefined' && module.exports) module.exports = TopPhysics;
   else root.TopPhysics = TopPhysics;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

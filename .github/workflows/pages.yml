@@ -27,7 +27,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -r index.html style.css app.js geometry.js trace.js nest.js top-physics.js top-view.js vendor .nojekyll _site/
+          cp -r index.html style.css app.js geometry.js trace.js nest.js top-physics.js top-view.js explain.js vendor .nojekyll _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

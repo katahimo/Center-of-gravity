@@ -91,3 +91,38 @@ test('どの形・ずれ・速さでも、かならず止まる', () => {
     assert.ok(sim.position.y > -0.1 && Number.isFinite(sim.tilt));
   }
 });
+
+// 理論値（解説画面）とシミュレーションの突き合わせ。重心にじくをさす。大きさ 60 mm・じく 3 mm
+const ellipse = q => Array.from({ length: 90 }, (_, i) => ({ x: 100 * Math.cos(i / 45 * Math.PI), y: 100 * q * Math.sin(i / 45 * Math.PI) }));
+function theoryOf(pts, turns) {
+  const s = Geo.analyze([pts]).shapes[0];
+  return Top.theory({ contours: s.contours, pivot: s.centroid, unitCm: 6 / Math.max(s.bbox.w, s.bbox.h), sizeMm: 60, shaftMm: 3, turns });
+}
+
+test('理論：対称コマの安定条件は (Cω)² > 4 I1 Mgh', () => {
+  const t = theoryOf(DISC, 15), critical = 2 * Math.sqrt(t.I1 * t.torque) / t.C;
+  near(t.A, t.B, 1e-3);
+  assert.ok(!t.stands(critical * 0.98) && t.stands(critical * 1.02));
+});
+
+test('理論：減速の式がシミュレーションと合い、timeTo と speedAt は逆関数', () => {
+  const t = theoryOf(DISC, 15), sim = spin(DISC, 15);
+  sim.advance(5);
+  near(t.speedAt(5) / (2 * Math.PI), sim.turns, 0.01);
+  near(t.timeTo(t.speedAt(5)), 5, 1e-6);
+  sim.dispose();
+});
+
+test('理論：楕円のコマは、安定の下限の速さまで減速したころに たおれる', () => {
+  const t = theoryOf(ellipse(0.7), 12);
+  let limit = 12;
+  while (t.stands(limit * 2 * Math.PI)) limit -= 0.05;
+  const sim = run(spin(ellipse(0.7), 12)), expected = t.timeTo(limit * 2 * Math.PI);
+  assert.ok(sim.fallTime > expected && sim.fallTime < expected + 4, `${sim.fallTime} 秒・理論 ${expected} 秒`);
+});
+
+test('理論：C が中間の主慣性モーメントの板は、じく先固定だと 速くまわすと不安定', () => {
+  const RECT = [[0, 0], [200, 0], [200, 60], [0, 60]].map(([x, y]) => ({ x, y })), t = theoryOf(RECT, 15);
+  assert.ok(t.B < t.C && t.C < t.A);
+  assert.ok(t.stands(9 * 2 * Math.PI) && !t.stands(t.omega));
+});
