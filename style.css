@@ -5,7 +5,7 @@ body {
   font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Meiryo", sans-serif;
   font-size: 16px; line-height: 1.6; color: #233; background: #eef7ff;
 }
-header { background: #2b7de9; color: #fff; padding: 10px 16px; text-align: center; }
+header { position: relative; background: #2b7de9; color: #fff; padding: 10px 16px; text-align: center; }
 header h1 { margin: 0; font-size: 1.5rem; }
 header p { margin: 0; font-size: .95rem; }
 rt { font-size: .55em; }
@@ -69,9 +69,6 @@ select { font: inherit; padding: 8px; border: 2px solid #9bb; border-radius: 8px
 
 #result { margin: 8px 0 0; font-weight: bold; }
 #warn { margin: 8px 0 0; color: #c0392b; font-weight: bold; font-size: .92rem; }
-details { background: #fff; border-radius: 14px; padding: 10px 14px; font-size: .88rem; }
-details ul { margin: 6px 0; padding-left: 1.2em; }
-summary { cursor: pointer; font-weight: bold; }
 
 #svgHost { position: absolute; left: -99999px; top: 0; visibility: hidden; }
 
@@ -107,5 +104,58 @@ dialog .btn.primary { width: auto; flex: 1; }
 .topSpeed { font-size: .88rem; color: #456; }
 [data-phase=fallen] .topState, [data-phase=stopped] .topState { color: #c0392b; }
 #topMsg { margin: 8px 0; font-weight: bold; }
+
+/* くわしい／やさしい と 解説 */
+[data-mode=easy] .detail, [data-mode=detail] .easy { display: none; }
+.modeSwitch { display: inline-flex; flex: none; border: 2px solid #2b7de9; border-radius: 10px; overflow: hidden; background: #fff; }
+.modeSwitch button { font: inherit; font-size: .85rem; font-weight: bold; padding: 5px 10px; min-height: 36px; border: 0; background: #fff; color: #1d5fb8; cursor: pointer; }
+.modeSwitch button[aria-pressed=true] { background: #ffd76a; color: #233; }
+header .modeSwitch { position: absolute; top: 12px; right: 16px; border-color: #fff; }
+@media (max-width: 800px) { header .modeSwitch { position: static; margin-top: 6px; } }
+.info {
+  flex: none; width: 28px; height: 28px; padding: 0; margin-left: 4px; border: 2px solid #2b7de9; border-radius: 50%;
+  background: #fff; color: #1d5fb8; font: italic bold 1rem/1 Georgia, serif; cursor: pointer; vertical-align: middle;
+}
+.info::before { content: "i"; }
+.info:hover, .topicBtn:hover { background: #e3f0ff; }
+.info:focus-visible, .topicBtn:focus-visible, .modeSwitch button:focus-visible { outline: 3px solid #ff8a3d; outline-offset: 2px; }
+.modeSwitch button:focus-visible { outline-offset: -3px; }
+#topicList { list-style: none; margin: 0; padding: 0; }
+.topicBtn {
+  display: block; width: 100%; min-height: 40px; padding: 6px 4px; border: 0; border-top: 1px solid #cfe3f5;
+  background: none; color: #1d5fb8; font: inherit; font-size: .95rem; text-align: left; cursor: pointer;
+}
+.topicBtn::after { content: "›"; float: right; }
+#infoDlg { width: min(720px, 96vw); padding-top: 0; }
+.infoHead { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 -16px 8px; padding: 10px 16px; background: #eef7ff; z-index: 1; }
+.infoHead select { flex: 1 1 200px; min-width: 0; }
+#infoBody { font-size: .93rem; line-height: 1.75; }
+#infoBody h4 { margin: 16px 0 2px; padding-left: 8px; border-left: 4px solid #ff8a3d; font-size: 1rem; }
+#infoBody p { margin: 4px 0; }
+#infoBody ul, #infoBody ol { margin: 4px 0; padding-left: 1.5em; }
+#infoBody .eq { margin: 6px 0; padding: 6px 10px; overflow-x: auto; white-space: nowrap; background: #f5f8fc; border-radius: 8px; font: 1.08rem/1.7 "Cambria Math", "STIX Two Math", "Times New Roman", serif; }
+#infoBody sub, #infoBody sup { font-size: .7em; line-height: 0; }
+.fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; line-height: 1.35; margin: 0 2px; }
+.fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px 2px; }
+.fr > span:last-child { padding: 2px 3px 0; }
+.dot { position: relative; display: inline-block; }
+.dot::before { content: "·"; position: absolute; left: 0; right: 0; top: -.62em; text-align: center; font-weight: bold; line-height: 1.5; }
+.dot.two::before { content: "··"; letter-spacing: -.02em; left: -.3em; right: -.3em; }
+.root { border-top: 1px solid currentColor; padding: 0 2px; }
+#infoBody table { width: 100%; margin: 6px 0; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+#infoBody th, #infoBody td { padding: 4px 6px; border-bottom: 1px solid #c9ddb9; text-align: left; vertical-align: top; }
+#infoBody th { font-weight: normal; }
+#infoBody td { font-weight: bold; }
+#infoBody td.note { font-weight: normal; color: #456; }
+.live { margin-top: 16px; padding: 4px 12px 10px; background: #f1f9ea; border: 2px solid #8cc56b; border-radius: 12px; }
+#infoBody .live h4 { margin-top: 6px; border-color: #53b96a; }
+.cap { font-size: .82rem; color: #456; }
+.fig { display: block; width: 100%; max-width: 420px; margin: 6px auto; font-size: 12px; }
+.figShape { fill: #ffd76a; fill-opacity: .85; stroke: #c0392b; }
+.figPlus { fill: #1b3fd6; fill-opacity: .15; stroke: #1b3fd6; stroke-dasharray: 4 3; }
+.figMinus { fill: #c0392b; fill-opacity: .2; stroke: #c0392b; stroke-dasharray: 4 3; }
+.figLine { fill: none; stroke: #567; stroke-width: 1.5; }
+.figDash { fill: none; stroke: #89a; stroke-dasharray: 4 3; }
+.infoFoot { justify-content: space-between; margin-top: 14px; }
 
 [hidden] { display: none !important; }

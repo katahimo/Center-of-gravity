@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-mode="easy">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,10 @@
 <body>
 <header>
   <h1>変わりゴマ メーカー</h1>
-  <p>すきな形をかいて、<ruby>重心<rt>じゅうしん</rt></ruby>を見つけよう！</p>
+  <p><span class="easy">すきな形をかいて、<ruby>重心<rt>じゅうしん</rt></ruby>を見つけよう！</span><span class="detail">任意の図形の重心を計算し、コマの運動をシミュレーション</span></p>
+  <div class="modeSwitch" role="group" aria-label="説明文の切りかえ">
+    <button type="button" data-set-mode="detail">くわしい</button><button type="button" data-set-mode="easy">やさしい</button>
+  </div>
 </header>
 
 <main>
@@ -32,8 +35,9 @@
 
   <section class="panel">
     <div class="step">
-      <h2><span class="num">1</span>形をつくる</h2>
-      <p class="hint">ゆびやマウスで、<b>ひとふでがき</b>で形をかこう。はなすと自動でとじるよ。いくつかいてもOK。形の中にかくと、あなになるよ。<br>紙にかいた絵を<b>カメラでとって</b>読みこむこともできるよ。</p>
+      <h2><span class="num">1</span>形をつくる<button type="button" class="info" data-info="trace" aria-label="形のとりだし方の説明"></button></h2>
+      <p class="hint easy">ゆびやマウスで、<b>ひとふでがき</b>で形をかこう。はなすと自動でとじるよ。いくつかいてもOK。形の中にかくと、あなになるよ。<br>紙にかいた絵を<b>カメラでとって</b>読みこむこともできるよ。</p>
+      <p class="hint detail">一筆書きの閉曲線を入力。はなすと自動で閉じる。複数の図形に対応し、図形の内側の輪郭は穴として計算。SVG・DXF・写真の読みこみ可。</p>
       <div class="row">
         <button id="btnClear" class="btn">🧽 ぜんぶけす</button>
         <button id="btnUndo" class="btn" disabled>↩ ひとつもどす</button>
@@ -57,22 +61,24 @@
     </div>
 
     <div class="step">
-      <h2><span class="num">2</span><ruby>重心<rt>じゅうしん</rt></ruby>をさがす</h2>
-      <p class="hint">重心はどこかな？ 形の上を<b>タップしてよそう</b>してから、こたえを見よう。</p>
+      <h2><span class="num">2</span><ruby>重心<rt>じゅうしん</rt></ruby>をさがす<button type="button" class="info" data-info="centroid" aria-label="重心の説明"></button></h2>
+      <p class="hint easy">重心はどこかな？ 形の上を<b>タップしてよそう</b>してから、こたえを見よう。</p>
+      <p class="hint detail">厚さと密度が一様な板の面積重心を、輪郭の座標から計算。形の上をタップして予想点を置くと、ずれを mm で表示。</p>
       <button id="btnReveal" class="btn primary" disabled>🔍 こたえを見る</button>
       <p id="result"></p>
     </div>
 
     <div class="step">
-      <h2><span class="num">3</span>まわしてみる</h2>
-      <p class="hint">じくをさしたコマを、たおれて止まるまで まわすよ。<b>重心</b>と<b>よそう</b>を ならべて くらべよう。</p>
+      <h2><span class="num">3</span>まわしてみる<button type="button" class="info" data-info="motion" aria-label="コマの運動の説明"></button></h2>
+      <p class="hint easy">じくをさしたコマを、たおれて止まるまで まわすよ。<b>重心</b>と<b>よそう</b>を ならべて くらべよう。</p>
+      <p class="hint detail">剛体の運動方程式を数値積分。じくを重心に通したコマと予想点に通したコマを同じ条件で同時に回し、歳差・減速・転倒を比較。</p>
       <div class="row">
         <button id="btnSpin" class="btn primary" disabled>🌀 3Dでまわす</button>
       </div>
     </div>
 
     <div class="step">
-      <h2><span class="num">4</span>コマにする</h2>
+      <h2><span class="num">4</span>コマにする<button type="button" class="info" data-info="make" aria-label="レーザー加工と出力の説明"></button></h2>
       <div class="field">
         <label for="size">大きさ（ぜんたいのいちばん長いところ）</label>
         <div class="row">
@@ -105,6 +111,7 @@
       </div>
       <div class="pdfBox">
         <label class="check"><input id="pdfTile" type="checkbox"> A4いっぱいに<b>複製</b>してならべる（SVG・PDF共通）</label>
+        <p class="hint">ならべ方の数学<button type="button" class="info" data-info="nest" aria-label="ならべ方の説明"></button></p>
         <div class="row" id="pdfGapRow" hidden>
           <label for="pdfGap">形と形のすきま</label>
           <input id="pdfGap" type="number" min="0" max="20" step="0.5" value="2"> mm
@@ -116,20 +123,11 @@
       <p id="warn"></p>
     </div>
 
-    <details>
-      <summary>先生・おうちの方へ</summary>
-      <ul>
-        <li>重心は「あつさと材質が一様な板」として計算（面積重心）。</li>
-        <li>SVGは mm 単位。<span style="color:#e00">赤 = 切断</span>、<span style="color:#00c">青 = けがき</span>、線幅 0.1 mm。加工機ソフト側で色ごとに出力設定。</li>
-        <li>あなの直径はレーザの焼きしろ（カーフ）ぶん大きく仕上がる。きつめにしたい場合は「じぶんで決める」で 0.1〜0.2 mm 小さく。</li>
-        <li>読みこみ：SVG（path / polygon / rect / circle / ellipse）、DXF（LWPOLYLINE / POLYLINE / CIRCLE / LINE・ARCの連結）。内側の輪郭は「あな」として計算。はなれた形が複数あれば、それぞれの重心にしるし。</li>
-        <li>物の写真（カラー）：わくのふちの色を背景とみなし、色のちがうかたまりを物体として輪郭化。無地に近い背景・背景とちがう色の物・真上からの撮影が向く。こいかげは物の一部になりやすい。AIモデル不使用、端末内で処理。</li>
-        <li>線の絵の写真・画像（PNG / JPEG など）：白い紙にこい線でかき、紙だけが大きくうつるように撮影。二値化 → かすれ・とぎれをつなぐ → 線の内側を形として輪郭化。線が画面のふちにかかる形は読みこめない。確認画面でトリミング可（机・かげ・不要な線を外す。切りぬいた範囲を高解像度で再処理）。寸法情報がないので「大きさ」で指定。</li>
-        <li>PDF：A4 たて、ベクター、色と線幅は SVG と同じ。「複製」を入れると（SVG も A4 サイズで同じならびに）、重ならないようにできるだけ多く敷きつめ、左下の余白にこ数（Copies）を表示。ふちの余白 5 mm。形が1種類のときは、数学の「格子充填」「二重格子充填」（形と 180° 回転した形を組にして規則的に並べる。凸図形なら面積の √3/2 ≒ 86.6% 以上うまることが証明されている）で規則的にならべ、あまった所を個別に回転させた形でうめる。形が複数のときは、用紙を形ごとの帯（横または縦）に分け、どの形もほぼ同じこ数になるよう帯の幅を決めて、帯ごとに格子でならべる。最適解とはかぎらない。</li>
-        <li>3Dのコマ：物理エンジン（Rapier）で重力・摩擦・ジャイロ効果を計算。板は厚さ 3 mm の木（0.7 g/cm³）、じくは「じくの太さ」の木の棒、板の高さは大きさの 1/4（10 mm 以上）と仮定。空気抵抗と摩擦の強さは おおよその値なので、まわる秒数は目安。左右は同じ条件で、ちがいは じくの位置だけ。</li>
-        <li>データは端末内だけで処理。送信なし。</li>
-      </ul>
-    </details>
+    <div class="step">
+      <h2>📖 <span class="easy">もっと 知りたい</span><span class="detail">くわしい説明</span></h2>
+      <p class="hint"><span class="easy">コマの ひみつを しらべよう。右上の「くわしい」で、式も見られるよ。</span><span class="detail">重心の計算理論、コマの運動方程式、計算モデルの解説。いまの形の数値つき。</span></p>
+      <ul id="topicList"></ul>
+    </div>
   </section>
 </main>
 
@@ -162,7 +160,7 @@
 </dialog>
 
 <dialog id="topDlg">
-  <h2>コマをまわそう</h2>
+  <h2>コマをまわそう<button type="button" class="info" data-info="motion" aria-label="コマの運動の説明"></button></h2>
   <div id="topPanes">
     <figure id="topPaneC">
       <figcaption>重心にじく</figcaption>
@@ -190,12 +188,29 @@
   </div>
 </dialog>
 
+<dialog id="infoDlg" aria-labelledby="infoTitle">
+  <div class="infoHead">
+    <select id="infoTopic" aria-label="話題をえらぶ"></select>
+    <div class="modeSwitch" role="group" aria-label="説明文の切りかえ">
+      <button type="button" data-set-mode="detail">くわしい</button><button type="button" data-set-mode="easy">やさしい</button>
+    </div>
+  </div>
+  <h2 id="infoTitle"></h2>
+  <div id="infoBody"></div>
+  <div class="row infoFoot">
+    <button id="infoPrev" class="btn small">← 前</button>
+    <button id="infoClose" class="btn small">とじる</button>
+    <button id="infoNext" class="btn small">次 →</button>
+  </div>
+</dialog>
+
 <div id="svgHost" aria-hidden="true"></div>
 <script src="geometry.js"></script>
 <script src="trace.js"></script>
 <script src="nest.js"></script>
 <script src="top-physics.js"></script>
 <script src="top-view.js"></script>
+<script src="explain.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

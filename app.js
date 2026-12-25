@@ -16,6 +16,7 @@
     revealed: false,
     guesses: [],      // よそうの点（図形ごとに1つ）
     drawing: null,    // かいている途中の点列
+    spinItems: [],    // 3Dの画面で選べる形
   };
 
   /* ---------- 表示まわり ---------- */
@@ -647,7 +648,21 @@
       return { shape, guess: ok ? g : null, badGuess: !!g && !ok, label: numLabel(i) };
     }).filter(it => holdsShaft(it.shape.centroid, it.shape));
     if (!items.length) { setMsg('じくが太すぎて、重心にさせないよ。形を大きくするか、じくを細くしよう。', 'bad'); return; }
+    state.spinItems = items;
     TopView.open(items, { unitCm: mmPerUnit() / 10, sizeMm: sizeMm(), shaftMm: holeDiameter() });
+  });
+
+  // 解説に出す数値のもと。3Dの画面では選んでいる形、ほかでは1つめの形。こたえを見る前は出さない
+  Explain.setContext(() => {
+    if (!state.res || state.crossing || !state.revealed) return null;
+    const shapes = state.res.shapes;
+    const shape = $('topDlg').open ? state.spinItems[$('topShape').value || 0].shape : shapes[0];
+    const i = shapes.indexOf(shape), g = guessFor(i);
+    return {
+      shape, guess: g && holdsShaft(g, shape) ? g : null, spinnable: holdsShaft(shape.centroid, shape),
+      unitCm: mmPerUnit() / 10, sizeMm: sizeMm(), shaftMm: holeDiameter(), turns: Number($('topTurns').value),
+      label: shapes.length > 1 ? `形 ${numLabel(i)} の値。` : '',
+    };
   });
 
   /* ---------- 設定・ダウンロード ---------- */
