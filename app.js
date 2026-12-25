@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
+  const { tx } = Explain;     // tx(やさしい, くわしい)：両方の文を入れたHTML
   const stage = $('stage'), shapeG = $('shapeG'), live = $('live'), closer = $('closer');
   const VIEW = 200;           // おえかきエリアの一辺（描画単位）
   const MIN_EDGE_MM = 1.5;    // あなのふちから外形までの最低のこりしろ
@@ -23,6 +24,9 @@
 
   // SVG要素には hidden プロパティがないので属性で切りかえる
   const setHidden = (id, on) => $(id).toggleAttribute('hidden', !!on);
+  const escapeHtml = s => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const askGuess = n => tx((n > 1 ? `形が ${n} こあるね。それぞれの` : '') + '重心はどこかな？ 形の上をタップしてよそうしよう。',
+    (n > 1 ? `図形数：${n}。` : '') + '図形の上をタップすると、重心の予想点を設定。');
   function setMsg(html, kind) { $('msg').innerHTML = html; $('msg').className = kind || ''; }
   const sizeMm = () => Math.max(1, parseFloat($('sizeNum').value) || 60);
   const mmPerUnit = () => state.res ? sizeMm() / Math.max(state.res.bbox.w, state.res.bbox.h) : 0.5;
@@ -71,27 +75,32 @@
       }
       if (gp) {
         h += `<circle class="guessDot" r="2.2" cx="${gp.x}" cy="${gp.y}"/>` +
-          `<text class="guessLabel" font-size="6" x="${gp.x + 3.5}" y="${gp.y + 7}">よそう</text>`;
+          `<text class="guessLabel" font-size="6" x="${gp.x + 3.5}" y="${gp.y + 7}">${tx('よそう', '予想', 'tspan')}</text>`;
       }
       if (shown) {
-        const tag = many ? numLabel(i) + ' ' : '重心は ';
-        let line = `${tag}左から ${((c.x - r.bbox.minX) * k).toFixed(1)} mm、上から ${((c.y - r.bbox.minY) * k).toFixed(1)} mm` + (many ? '' : ' のところ！');
+        const x = ((c.x - r.bbox.minX) * k).toFixed(1), y = ((c.y - r.bbox.minY) * k).toFixed(1);
+        let line = many ? `${numLabel(i)} 左から ${x} mm、上から ${y} mm`
+          : tx(`重心は 左から ${x} mm、上から ${y} mm のところ！`, `重心：左端から ${x} mm、上端から ${y} mm`);
         if (gp) {
           const d = Math.hypot(gp.x - c.x, gp.y - c.y) * k;
-          line += (many ? ' ／ ' : '<br>') + `よそうとのずれ：${d.toFixed(1)} mm ` + (d < 2 ? '🎯 ぴったり！' : d < 6 ? '👏 おしい！' : '🤔 はなれていたね');
+          line += (many ? ' ／ ' : '<br>') + tx(`よそうとのずれ：${d.toFixed(1)} mm ` + (d < 2 ? '🎯 ぴったり！' : d < 6 ? '👏 おしい！' : '🤔 はなれていたね'),
+            `予想との誤差：${d.toFixed(1)} mm`);
         }
         results.push(line);
-        const who = many ? numLabel(i) + 'は、' : '';
-        if (!s.inside) warns.push(who + '重心が形の外（材料のないところ）にあるよ。じくをさせないので、しるしは付かない。形をかえてみよう！');
-        else if (mode === 'hole' && s.edgeDist * k < hd / 2 + MIN_EDGE_MM) warns.push(who + 'あながふちに近すぎて、われやすいよ。形を大きくするか、じくを細くしよう。');
+        const who = many ? numLabel(i) + '：' : '';
+        if (!s.inside) warns.push(who + tx('重心が形の外（材料のないところ）にあるよ。じくをさせないので、しるしは付かない。形をかえてみよう！',
+          '重心が材料の外にあり、軸を通せない。出力に重心のしるしは付かない。'));
+        else if (mode === 'hole' && s.edgeDist * k < hd / 2 + MIN_EDGE_MM) warns.push(who + tx('あながふちに近すぎて、われやすいよ。形を大きくするか、じくを細くしよう。',
+          `軸穴のふちから輪郭までが ${MIN_EDGE_MM} mm 未満で、割れやすい。大きさを上げるか、軸を細くする。`));
       }
       return h + '</g>';
     }).join('');
 
     setHidden('shaftField', mode !== 'hole');
     setHidden('shaftCustomWrap', $('shaft').value !== 'custom');
-    $('dims').textContent = r ? `${many ? 'ぜんたい：' : ''}よこ ${(r.bbox.w * k).toFixed(1)} mm × たて ${(r.bbox.h * k).toFixed(1)} mm` : '';
-    $('result').innerHTML = (shown && many ? '重心の場所（ぜんたいの左上から）<br>' : '') + results.join('<br>');
+    $('dims').innerHTML = r ? tx(`${many ? 'ぜんたい：' : ''}よこ ${(r.bbox.w * k).toFixed(1)} mm × たて ${(r.bbox.h * k).toFixed(1)} mm`,
+      `${many ? '全体：' : ''}幅 ${(r.bbox.w * k).toFixed(1)} mm × 高さ ${(r.bbox.h * k).toFixed(1)} mm`) : '';
+    $('result').innerHTML = (shown && many ? tx('重心の場所（ぜんたいの左上から）', '重心の座標（全体の左上が原点）') + '<br>' : '') + results.join('<br>');
     $('warn').innerHTML = warns.join('<br>');
 
     $('btnUndo').disabled = !state.raw.length;
@@ -100,6 +109,9 @@
     setHidden('pdfGapRow', !$('pdfTile').checked);
     $('btnSpin').disabled = !(shown && shapes.some(s => s.inside));
   }
+
+  // 画面にそのまま出せる文（HTML）を持ったエラー
+  const userError = html => Object.assign(new Error('読みこみ失敗'), { html });
 
   /* ---------- 形の登録 ---------- */
 
@@ -120,12 +132,12 @@
     const cs = state.raw.map(r => r.drawn ? processDrawn(r.pts) : r.pts);
     state.res = Geo.analyze(cs);
     state.crossing = !!state.res && hasCrossing(cs);
-    if (!state.res) setMsg('ここに ひとふでがきで 形をかいてね ✏️');
-    else if (state.crossing) setMsg('線が交わっている形があるよ。正しく計算できないので、べつの形にしよう。', 'bad');
+    if (!state.res) setMsg(tx('ここに ひとふでがきで 形をかいてね ✏️', '一筆書きで閉曲線を入力。'));
+    else if (state.crossing) setMsg(tx('線が交わっている形があるよ。正しく計算できないので、べつの形にしよう。', '輪郭に交差があり、面積と重心を計算できない。交差のない形が必要。'), 'bad');
     else if (!state.revealed) {
       const n = state.res.shapes.length;
-      setMsg((n > 1 ? `形が ${n} こできた！ それぞれの` : '形ができた！ ') + '重心はどこかな？ 形の上をタップしてよそうしよう。');
-    } else setMsg('重心は 十字のしるしのところ！', 'good');
+      setMsg(tx('形ができた！ ', '図形を確定。') + askGuess(n));
+    } else setMsg(tx('重心は 十字のしるしのところ！', '十字の位置が重心。'), 'good');
     render();
   }
 
@@ -185,15 +197,15 @@
   });
 
   function tap(p) {
-    if (!state.res) { setMsg('ゆびをはなさずに、ぐるっと形をかいてね ✏️'); return; }
+    if (!state.res) { setMsg(tx('ゆびをはなさずに、ぐるっと形をかいてね ✏️', 'タップでは入力できない。押したまま輪郭を一周する。')); return; }
     if (state.crossing || state.revealed) return;
     const i = shapeIndexAt(p);
     state.guesses = state.guesses.filter(g => shapeIndexAt(g) !== i);
     state.guesses.push(p);
     const left = state.res.shapes.length - state.guesses.length;
     setMsg(left > 0
-      ? `よそうできたね！ のこり ${left} この形もよそうしてみよう。（そのまま「こたえを見る」でもOK）`
-      : 'よそうできたね！ 「こたえを見る」をおしてみよう。（タップしなおしてもOK）');
+      ? tx(`よそうできたね！ のこり ${left} この形もよそうしてみよう。（そのまま「こたえを見る」でもOK）`, `予想点を設定。未設定の図形：${left}。このまま「重心を計算」も可。`)
+      : tx('よそうできたね！ 「こたえを見る」をおしてみよう。（タップしなおしてもOK）', '予想点を設定。「重心を計算」で誤差を表示。タップし直すと変更。'));
     render();
   }
 
@@ -206,17 +218,17 @@
     if (Math.max(b.w, b.h) < TAP_MAX) { tap(d[0]); return; }
     const simple = Geo.simplifyClosed(d, 0.6);
     if (Geo.selfIntersects(simple)) {
-      setMsg('線がとちゅうで交わっているよ。交わらないように、もういちどかいてみよう。', 'bad');
+      setMsg(tx('線がとちゅうで交わっているよ。交わらないように、もういちどかいてみよう。', '輪郭が自己交差。交差しないように再入力が必要。'), 'bad');
       return;
     }
     if (d.length < 8 || Math.max(b.w, b.h) < 12 || Math.abs(Geo.signedArea(d)) < 40) {
-      setMsg('小さすぎるみたい。もっと大きく、ぐるっとかいてね。', 'bad');
+      setMsg(tx('小さすぎるみたい。もっと大きく、ぐるっとかいてね。', '図形が小さすぎる。より大きな輪郭が必要。'), 'bad');
       return;
     }
     const pts = processDrawn(d);
     const others = state.raw.map(r => r.drawn ? processDrawn(r.pts) : r.pts);
     if (others.some(o => Geo.contoursIntersect(pts, o))) {
-      setMsg('ほかの形と線が重なっているよ。はなしてかくか、すっぽり中にかいてね。', 'bad');
+      setMsg(tx('ほかの形と線が重なっているよ。はなしてかくか、すっぽり中にかいてね。', 'ほかの図形の輪郭と交差。離れた位置か、完全に内側に入力する。'), 'bad');
       return;
     }
     state.raw.push({ pts: d, drawn: true });
@@ -333,7 +345,7 @@
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
     const src = doc.documentElement;
     if (!src || src.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) {
-      throw new Error('SVGファイルとして読めなかったよ。');
+      throw userError(tx('SVGファイルとして読めなかったよ。', 'SVG として解析できないファイル。'));
     }
     // 安全のため、スクリプトなどは取りのぞく
     src.querySelectorAll('script, foreignObject, image, iframe').forEach(n => n.remove());
@@ -390,19 +402,20 @@
       else ({ contours, unitMm } = importSVG(text));
       contours = contours.filter(c => c.length >= 3);
       if (!contours.length || !Geo.analyze(contours)) {
-        throw new Error('とじた形が見つからなかったよ。' + (skipped ? '（スプライン・だ円のDXFは未対応。ポリラインに変換してね）' : ''));
+        throw userError(tx('とじた形が見つからなかったよ。' + (skipped ? '（スプライン・だ円のDXFは未対応。ポリラインに変換してね）' : ''),
+          '閉じた輪郭を検出できない。' + (skipped ? 'SPLINE・ELLIPSE は未対応のため、ポリラインへの変換が必要。' : '')));
       }
       const b0 = Geo.bbox(contours), diag = Math.hypot(b0.w, b0.h);
       contours = contours.map(c => Geo.simplifyClosed(c, diag * 0.0004));
       const res = Geo.analyze(contours);
       setSize(Math.max(res.bbox.w, res.bbox.h) * unitMm);
-      const n = res.shapes.length;
-      let note = `「${file.name}」を読みこんだよ！` + (n > 1 ? ` 形が ${n} こあるね。それぞれの` : ' ') + '重心はどこかな？ タップしてよそうしよう。';
-      if (skipped) note += `<br>（スプライン・だ円 ${skipped} こは未対応のためとばしたよ）`;
+      const name = escapeHtml(file.name);
+      let note = tx(`「${name}」を読みこんだよ！ `, `「${name}」を読みこみ完了。`) + askGuess(res.shapes.length);
+      if (skipped) note += '<br>' + tx(`（スプライン・だ円 ${skipped} こは未対応のためとばしたよ）`, `未対応の SPLINE・ELLIPSE を ${skipped} 個除外。`);
       setShapes(fitToView(contours), note);
     } catch (err) {
       clearAll();
-      setMsg(err.message || 'ファイルを読みこめなかったよ。', 'bad');
+      setMsg(err.html || tx('ファイルを読みこめなかったよ。', 'ファイルの読みこみに失敗。形式か内容が不正。'), 'bad');
     }
   }
 
@@ -428,7 +441,8 @@
   const CROP_MIN = 24;   // 切りぬきわくの最小サイズ（表示画素）
   // crop・contours は表示用キャンバスの座標。gray は切りぬいた範囲を元画像から取りなおしたもの
   const photo = { el: null, src: null, w: 0, h: 0, crop: null, gray: null, gw: 0, gh: 0, contours: [], gapTouched: false, threshTouched: false, drag: null };
-  const isImageFile = f => (/^image\//.test(f.type) && !/svg/.test(f.type)) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name);
+  // DXF は image/vnd.dxf と判定されることがある
+  const isImageFile = f => (/^image\//.test(f.type) && !/\.(svg|dxf)$/i.test(f.name) && !/svg|dxf/.test(f.type)) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name);
 
   function loadImageEl(file) {
     return new Promise((resolve, reject) => {
@@ -453,7 +467,7 @@
   async function openImage(file) {
     let el;
     try { el = await loadImageEl(file); } catch (e) {
-      setMsg('この画像は読みこめなかったよ。JPEG か PNG でためしてね。', 'bad');
+      setMsg(tx('この画像は読みこめなかったよ。JPEG か PNG でためしてね。', '画像の読みこみに失敗。JPEG か PNG を推奨。'), 'bad');
       return;
     }
     const s = Math.min(1, IMG_MAX / Math.max(el.naturalWidth, el.naturalHeight));
@@ -510,9 +524,10 @@
     const kx = c.w / photo.gw, ky = c.h / photo.gh;
     photo.contours = res.contours.map(pts => pts.map(p => ({ x: c.x + p.x * kx, y: c.y + p.y * ky })));
     const n = photo.contours.length;
-    $('imgInfo').textContent = n
-      ? `${photo.mode === 'object' ? '物' : '線の絵'}として、形が ${n} こ見つかったよ！（オレンジのところ）`
-      : '形が見つからない…。わくやつまみを動かすか、とりなおしてね。';
+    $('imgInfo').innerHTML = n
+      ? tx(`${photo.mode === 'object' ? '物' : '線の絵'}として、形が ${n} こ見つかったよ！（オレンジのところ）`,
+        `判定：${photo.mode === 'object' ? '物の写真' : '線画'}。検出した輪郭：${n}（オレンジの部分）`)
+      : tx('形が見つからない…。わくやつまみを動かすか、とりなおしてね。', '輪郭を検出できない。範囲・感度・補間幅の調整か、再撮影が必要。');
     $('imgOk').disabled = !n;
     drawPhoto(true);
   }
@@ -618,13 +633,12 @@
   $('imgCancel').addEventListener('click', () => $('imgDlg').close());
   $('imgOk').addEventListener('click', () => {
     $('imgDlg').close();
-    const n = photo.contours.length;
     // 手がきと同じあつかい（ぎざぎざを取り、なめらかに）
     state.raw = fitToView(photo.contours).map(pts => ({ pts, drawn: true }));
     state.revealed = false; state.guesses = [];
     rebuild();
     if (state.res && !state.crossing) {
-      setMsg('しゃしんから形をとりだしたよ！' + (n > 1 ? ` 形が ${n} こあるね。それぞれの` : ' ') + '重心はどこかな？ タップしてよそうしよう。');
+      setMsg(tx('しゃしんから形をとりだしたよ！ ', '画像から輪郭を抽出。') + askGuess(state.res.shapes.length));
     }
   });
 
@@ -632,8 +646,8 @@
 
   $('btnReveal').addEventListener('click', () => {
     state.revealed = true;
-    if (state.res.shapes.some(s => !s.inside)) setMsg('重心は ここ！ …あれ？ 形の外にあるものがあるね。へこんだ形だと、こういうことがおきるよ。', 'bad');
-    else setMsg('重心は ここ！ ここにじくをさすと、ぶれずにまわるコマになるよ。', 'good');
+    if (state.res.shapes.some(s => !s.inside)) setMsg(tx('重心は ここ！ …あれ？ 形の外にあるものがあるね。へこんだ形だと、こういうことがおきるよ。', '重心が材料の外にある図形を検出。へこみや穴のある形で起こる。'), 'bad');
+    else setMsg(tx('重心は ここ！ ここにじくをさすと、ぶれずにまわるコマになるよ。', '重心を計算。この点に軸を垂直に通すと、遠心力がつりあい、振動の少ないコマになる。'), 'good');
     render();
   });
 
@@ -647,7 +661,7 @@
       const ok = !!g && holdsShaft(g, shape);
       return { shape, guess: ok ? g : null, badGuess: !!g && !ok, label: numLabel(i) };
     }).filter(it => holdsShaft(it.shape.centroid, it.shape));
-    if (!items.length) { setMsg('じくが太すぎて、重心にさせないよ。形を大きくするか、じくを細くしよう。', 'bad'); return; }
+    if (!items.length) { setMsg(tx('じくが太すぎて、重心にさせないよ。形を大きくするか、じくを細くしよう。', '軸が太く、重心のまわりに材料が足りない。大きさを上げるか、軸を細くする。'), 'bad'); return; }
     state.spinItems = items;
     TopView.open(items, { unitCm: mmPerUnit() / 10, sizeMm: sizeMm(), shaftMm: holeDiameter() });
   });
@@ -699,7 +713,7 @@
   /* ---------- PDF（A4）---------- */
 
   $('pdfTile').addEventListener('change', () => { $('pdfInfo').textContent = ''; render(); });
-  const sheetInfo = (text, bad) => { $('pdfInfo').textContent = text; $('pdfInfo').style.color = bad ? '#c0392b' : ''; };
+  const sheetInfo = (html, bad) => { $('pdfInfo').innerHTML = html; $('pdfInfo').style.color = bad ? '#c0392b' : ''; };
 
   // 用紙（A4）に置くための情報：mm 座標の形と、ならべられる範囲
   function sheetBase() {
@@ -719,20 +733,22 @@
     const { W, H, M, opt } = sheetBase(), shapes = opt.shapes;
     const gapIn = parseFloat($('pdfGap').value);
     const gap = isNaN(gapIn) ? 2 : Math.min(20, Math.max(0, gapIn));   // 0 = くっつけてならべる
-    sheetInfo('ならべかたを計算中…');
+    sheetInfo(tx('ならべかたを計算中…', '配置を計算中…'));
     $('btnPdf').disabled = $('btnDownload').disabled = true;
     setTimeout(() => {   // 「計算中」を先に表示させる
       const placed = Nest.packBest(shapes.map(s => s.contours[0].pts), { width: W, height: H, gap });
       render();          // ボタンをもとにもどす
-      if (!placed.length) { sheetInfo('A4に1こも入らないよ。大きさを小さくしてね。', true); return; }
+      if (!placed.length) { sheetInfo(tx('A4に1こも入らないよ。大きさを小さくしてね。', 'A4 に 1 個も配置できない。大きさを下げる必要あり。'), true); return; }
       opt.placements = placed.map(p => ({ shape: p.shape, angle: p.angle, tx: p.tx + M, ty: p.ty + M }));
       const counts = shapes.map((_, i) => placed.filter(p => p.shape === i).length);
       opt.text = `Copies: ${placed.length}` + (shapes.length > 1 ? ' (' + counts.map((c, i) => `#${i + 1} x ${c}`).join(', ') + ')' : '') +
         `   size: ${sizeMm()} mm   gap: ${gap} mm`;
       done(opt);
       const how = { lattice: '同じ向きの格子ならべ', 'double-lattice': '180°回転と組にした格子ならべ', bands: '形ごとの帯に分けた格子ならべ' }[placed.method];
-      sheetInfo(`A4に ${placed.length} こ ならべたよ！` + (shapes.length > 1 ? `（${counts.map((c, i) => numLabel(i) + ' ' + c + 'こ').join('、')}）` : '') +
-        (how ? `（${how}、うまった面積 ${Math.round(placed.density * 100)}%）` : ''));
+      const each = unit => shapes.length > 1 ? `（${counts.map((c, i) => `${numLabel(i)} ${c}${unit}`).join('、')}）` : '';
+      const percent = Math.round(placed.density * 100);
+      sheetInfo(tx(`A4に ${placed.length} こ ならべたよ！${each('こ')}` + (how ? `（${how}、うまった面積 ${percent}%）` : ''),
+        `A4 に ${placed.length} 個を配置${each('個')}。` + (how ? `方式：${how}。充填密度 ${percent}%。` : '')));
     }, 30);
   }
 
@@ -740,10 +756,10 @@
     const pdf = opt => download(Nest.buildPDF(opt), 'application/pdf', 'koma-a4.pdf');
     if ($('pdfTile').checked) { tiledSheet(pdf); return; }
     const { W, H, M, opt } = sheetBase(), r = state.res, k = mmPerUnit();
-    if (r.bbox.w * k > W || r.bbox.h * k > H) { sheetInfo(`A4に入らないよ（${W} × ${H} mm まで）。大きさを小さくしてね。`, true); return; }
+    if (r.bbox.w * k > W || r.bbox.h * k > H) { sheetInfo(tx(`A4に入らないよ（${W} × ${H} mm まで）。大きさを小さくしてね。`, `A4 の範囲（${W} × ${H} mm）を超過。大きさを下げる必要あり。`), true); return; }
     opt.placements = opt.shapes.map((_, i) => ({ shape: i, angle: 0, tx: M, ty: M }));
     pdf(opt);
-    sheetInfo('A4のPDFをつくったよ！');
+    sheetInfo(tx('A4のPDFをつくったよ！', 'A4 の PDF を出力。'));
   });
 
   rebuild();

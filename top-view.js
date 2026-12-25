@@ -3,10 +3,11 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
+  const { tx } = Explain;      // tx(やさしい, くわしい)
   const MAX_BLUR = 8;          // 1コマの絵に重ねる枚数（高速回転の残像）
   const BLUR_ANGLE = 0.12;     // 重ねる絵どうしの回転角のめやす（rad）
   const MAX_FRAME = 1 / 20;    // 処理がおくれたら、時間のほうをゆっくりにする
-  const PHASE_TEXT = { spinning: 'まわっている', fallen: 'たおれた！', stopped: 'とまった' };
+  const PHASE_TEXT = { spinning: tx('まわっている', '回転中'), fallen: tx('たおれた！', '転倒'), stopped: tx('とまった', '停止') };
 
   let engines = null;          // ライブラリ読みこみの Promise
   let stage = null;            // { renderer, scene, camera, ... }
@@ -150,18 +151,18 @@
       shoot(top, 1 / (i + 1));
     }
     const seconds = sim.fallTime === null ? sim.time : sim.fallTime;
-    pane.state.textContent = `${PHASE_TEXT[sim.phase]}　⏱ ${seconds.toFixed(1)} びょう`;
-    pane.speed.textContent = `1秒に ${sim.turns.toFixed(1)} 回転`;
+    pane.state.innerHTML = `${PHASE_TEXT[sim.phase]}　⏱ ${seconds.toFixed(1)} ${tx('びょう', '秒')}`;
+    pane.speed.innerHTML = tx(`1秒に ${sim.turns.toFixed(1)} 回転`, `${sim.turns.toFixed(1)} 回/秒・傾き ${(sim.tilt * 180 / Math.PI).toFixed(0)}°`);
     pane.root.dataset.phase = sim.phase;
   }
 
   function summary(tops) {
     const [a, b] = tops.map(t => t.sim.fallTime);
-    if (b === undefined) return `${a.toFixed(1)} びょう まわった！`;
-    const times = `重心：${a.toFixed(1)} びょう ／ よそう：${b.toFixed(1)} びょう。`;
-    if (a > b * 1.2) return times + '重心でまわしたほうが、長くまわった！';
-    if (b > a * 1.2) return times + 'よそうのほうが長くまわった！ 速さをかえて ためしてみよう。';
-    return times + 'ほとんど同じ！';
+    if (b === undefined) return tx(`${a.toFixed(1)} びょう まわった！`, `転倒まで ${a.toFixed(1)} 秒。`);
+    const times = tx(`重心：${a.toFixed(1)} びょう ／ よそう：${b.toFixed(1)} びょう。`, `転倒までの時間　重心：${a.toFixed(1)} 秒、予想点：${b.toFixed(1)} 秒。`);
+    if (a > b * 1.2) return times + tx('重心でまわしたほうが、長くまわった！', `重心のほうが ${(a - b).toFixed(1)} 秒長い。`);
+    if (b > a * 1.2) return times + tx('よそうのほうが長くまわった！ 速さをかえて ためしてみよう。', `予想点のほうが ${(b - a).toFixed(1)} 秒長い。初期回転数を変えて再実行を推奨。`);
+    return times + tx('ほとんど同じ！', '差は 2 割以内。');
   }
 
   /* ---------- 開始・終了 ---------- */
@@ -192,9 +193,9 @@
       stage.scene.add(model);
       run.tops.push({ sim, model, pane: panes[i], eye: { x: 0, z: 0 } });
     });
-    $('topMsg').textContent = guess ? '同じ速さで 同時にスタート！ 青い丸が重心だよ。'
-      : badGuess ? 'よそうの点には じくをさせないので、重心のコマだけ まわすよ。（材料がないか、ふちに近すぎる）'
-        : '青い丸が重心。重心をよそうしておくと、ならべて くらべられるよ。';
+    $('topMsg').innerHTML = guess ? tx('同じ速さで 同時にスタート！ 青い丸が重心だよ。', '同じ初期回転数で同時に開始。青い丸が重心。')
+      : badGuess ? tx('よそうの点には じくをさせないので、重心のコマだけ まわすよ。（材料がないか、ふちに近すぎる）', '予想点は材料の外かふちに近く、軸を通せない。重心のコマだけを計算。')
+        : tx('青い丸が重心。重心をよそうしておくと、ならべて くらべられるよ。', '青い丸が重心。予想点を設定すると、2 つのコマを比較できる。');
     let last = performance.now(), maxBlur = MAX_BLUR;
     const tick = now => {
       const real = (now - last) / 1000, dt = Math.min(MAX_FRAME, Math.max(0, real));
@@ -202,7 +203,7 @@
       // 絵がおくれる端末では 残像の枚数をへらす
       if (real > 1 / 25 && maxBlur > 1) maxBlur--;
       for (const t of run.tops) drawTop(t, dt, maxBlur);
-      if (run.tops.every(t => t.sim.phase === 'stopped')) { $('topMsg').textContent = summary(run.tops); return; }
+      if (run.tops.every(t => t.sim.phase === 'stopped')) { $('topMsg').innerHTML = summary(run.tops); return; }
       run.raf = requestAnimationFrame(tick);
     };
     run.raf = requestAnimationFrame(tick);
@@ -214,7 +215,7 @@
     $('topShape').innerHTML = items.map((it, i) => `<option value="${i}">${it.label}</option>`).join('');
     $('topShapeField').hidden = items.length < 2;
     panes[1].root.hidden = !items[0].guess;
-    $('topMsg').textContent = 'じゅんび中…';
+    $('topMsg').innerHTML = tx('じゅんび中…', '読みこみ中…');
     $('topAgain').disabled = true;
     $('topDlg').showModal();
     try {
@@ -222,7 +223,7 @@
       stage = stage || createStage();
     } catch (e) {
       console.error(e);
-      $('topMsg').textContent = 'この端末では 3D を表示できないみたい。';
+      $('topMsg').innerHTML = tx('この端末では 3D を表示できないみたい。', '3D を表示できない。WebGL とライブラリの読みこみに失敗。');
       return;
     }
     if (!$('topDlg').open) return;   // 読みこみ中に とじられた
