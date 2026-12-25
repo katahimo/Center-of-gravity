@@ -6,10 +6,13 @@
   const MODE_KEY = 'komaTextMode';
   const TAU = 2 * Math.PI;
   const MAX_TURNS = 60;          // 立っていられる速さを調べる上限（回/秒）
-  const SAMPLE_OFFSET_MM = 3;    // よそうがないときに使う「ずれ」の例
+  const SAMPLE_OFFSET_MM = 3;    // 予想がないときに使う「ずれ」の例
   const AIR_VISCOSITY = 0.15;    // 空気の動粘性係数（cm²/s）
 
   let getContext = () => null;   // app.js から受けとる：{ shape, guess, unitCm, sizeMm, shaftMm, turns, spinnable } か null
+
+  // やさしい・くわしい両方の文を入れたHTML。どちらを見せるかは CSS（html の data-mode）で決まり、表示中の文もすぐ切りかわる
+  const tx = (easy, detail, tag = 'span') => `<${tag} class="easy">${easy}</${tag}><${tag} class="detail">${detail}</${tag}>`;
 
   /* ---------- 数式・表・図の部品 ---------- */
 
@@ -23,8 +26,8 @@
   // 時間微分の点（結合文字は字体によって位置がずれるため、CSS でえがく）
   const drawDots = html => html.replace(/ü/g, 'u\u0308').replace(/(.)([\u0307\u0308])/gu, (_, c, d) => `<span class="${d === '\u0307' ? 'dot' : 'dot two'}">${c}</span>`);
   const live = body => `<section class="live"><h4>いまの形で計算</h4>${body}</section>`;
-  const needShape = live('<p>形をつくって「こたえを見る」をおすと、ここにその形の数値を表示。</p>');
-  const notSpinnable = live('<p>重心が材料の外（またはふちの近く）にあり、じくをさせない形。コマの数値は計算対象外。</p>');
+  const needShape = live('<p>形をつくって「重心を計算」をおすと、ここにその形の数値を表示。</p>');
+  const notSpinnable = live('<p>重心が材料の外（またはふちの近く）にあり、軸をさせない形。コマの数値は計算対象外。</p>');
 
   // 図形を枠におさめる。戻り値は輪郭の path と、座標 → 図の座標の変換
   function fit(shape, w, h) {
@@ -49,9 +52,9 @@
     <ellipse cx="184" cy="116" rx="60" ry="13" transform="rotate(22 184 116)" class="figShape"/>
     <path d="M184 116V180" stroke="#c0392b" stroke-width="2.5" marker-end="url(#ah)"/><text x="190" y="184" fill="#c0392b">Mg</text>
     <path d="M184 116L222 22" stroke="#1b3fd6" stroke-width="2.5" marker-end="url(#ah)"/><text x="228" y="24" fill="#1b3fd6">L = Cω</text>
-    <path d="M176 58A62 13 0 0 1 112 56" fill="none" stroke="#8e44ad" stroke-width="2.5" marker-start="url(#ah)"/><text x="50" y="26" fill="#8e44ad">首ふり Ω</text>
+    <path d="M176 58A62 13 0 0 1 112 56" fill="none" stroke="#8e44ad" stroke-width="2.5" marker-start="url(#ah)"/><text x="50" y="26" fill="#8e44ad">${tx('首ふり', '歳差 Ω', 'tspan')}</text>
     <path d="M150 150A50 50 0 0 1 169 153" fill="none" stroke="#233"/><text x="154" y="144">θ</text>
-    <circle cx="184" cy="116" r="3.5" fill="#1b3fd6"/><text x="196" y="112">G</text><text x="126" y="214">じく先</text></svg>`;
+    <circle cx="184" cy="116" r="3.5" fill="#1b3fd6"/><text x="196" y="112">G</text><text x="126" y="214">${tx('じく先', '軸先', 'tspan')}</text></svg>`;
 
   function figAxes(ctx, t) {
     const { at, path } = fit(ctx.shape, 320, 190), c = at(ctx.shape.centroid), p = t.plate;
@@ -97,19 +100,19 @@
     ? ranges.map(([a, b]) => b === Infinity ? `${num(a)} 回/秒以上` : `${num(a)}〜${num(b)} 回/秒`).join('、')
     : `なし（${MAX_TURNS} 回/秒まで調べた範囲）`;
   /* 減速して立てなくなる速さ（回/秒）。はじめから それよりおそければ null。
-     範囲の上限は使わない：上限は じく先が動かない場合だけのもので、すべるコマは上限をこえても立っていることが多い */
+     範囲の上限は使わない：上限は 軸先が動かない場合だけのもので、すべるコマは上限をこえても立っていることが多い */
   function lowerLimit(t) {
     const [r] = standingRanges(t);
     return r && t.omega / TAU >= r[0] ? r[0] : null;
   }
 
   // 重心にじくをさしたコマの数値 t を使う表。形がない・じくをさせないときは、その旨を表示
-  function liveTop(body, pivotNote = '、じくは重心') {
+  function liveTop(body, pivotNote = '、軸は重心') {
     const ctx = getContext();
     if (!ctx) return needShape;
     if (!ctx.spinnable) return notSpinnable;
     return live(body(theoryAt(ctx, ctx.shape.centroid), ctx) +
-      `<p class="cap">条件：大きさ ${num(ctx.sizeMm, 0)} mm、じく ${num(ctx.shaftMm)} mm、${ctx.turns} 回/秒${pivotNote}。${ctx.label}</p>`);
+      `<p class="cap">条件：大きさ ${num(ctx.sizeMm, 0)} mm、軸 ${num(ctx.shaftMm)} mm、${ctx.turns} 回/秒${pivotNote}。${ctx.label}</p>`);
   }
 
   function liveCentroid() {
@@ -123,7 +126,7 @@
       ['x<sub>G</sub>（形の左はしから）', `${num((s.centroid.x - s.bbox.minX) * mm)} mm`, `はば ${num(s.bbox.w * mm)} mm`],
       ['y<sub>G</sub>（形の上はしから）', `${num((s.centroid.y - s.bbox.minY) * mm)} mm`, `高さ ${num(s.bbox.h * mm)} mm`],
       ['外形の頂点の平均とのずれ', `${num(Math.hypot(mean.x - s.centroid.x, mean.y - s.centroid.y) * mm)} mm`, '頂点の平均は面積重心と別物'],
-    ]) + `<p class="cap">じくの穴をあける前の形。${ctx.label}</p>`);
+    ]) + `<p class="cap">軸の穴をあける前の形。${ctx.label}</p>`);
   }
 
   const liveInertia = () => liveTop((t, ctx) => {
@@ -133,14 +136,14 @@
       ['板の I<sub>z</sub>（重心まわり）', `${num(p.xx + p.zz, 2)} g·cm²`],
       ['面内の主値（大・小）', `${num(mean + dev, 2)}・${num(mean - dev, 2)} g·cm²`, '和が I<sub>z</sub>'],
       ['回転半径 k', `${num(Math.sqrt((p.xx + p.zz) / p.mass) * 10)} mm`],
-      [`じくを ${SAMPLE_OFFSET_MM} mm ずらしたときの増加 Md²`, `${num(p.mass * (SAMPLE_OFFSET_MM / 10) ** 2, 2)} g·cm²`],
+      [`軸を ${SAMPLE_OFFSET_MM} mm ずらしたときの増加 Md²`, `${num(p.mass * (SAMPLE_OFFSET_MM / 10) ** 2, 2)} g·cm²`],
     ]);
   });
 
   const liveMotion = () => liveTop(t => table([
-    ['質量 M・重心の高さ h', `${num(t.mass, 2)} g・${num(t.height * 10)} mm`, '板＋じく'],
-    ['C（じくまわり）', `${num(t.C, 1)} g·cm²`],
-    ['I₁（じく先を通る横まわり）', `${num(t.I1, 1)} g·cm²`, 'A と B の平均'],
+    ['質量 M・重心の高さ h', `${num(t.mass, 2)} g・${num(t.height * 10)} mm`, '板＋軸'],
+    ['C（軸まわり）', `${num(t.C, 1)} g·cm²`],
+    ['I₁（軸先を通る横まわり）', `${num(t.I1, 1)} g·cm²`, 'A と B の平均'],
     ['角速度 ω', `${num(t.omega)} rad/s`],
     ['角運動量 L = Cω', `${num(t.L / 10)} ×10⁻⁶ kg·m²/s`],
     ['重力トルク Mgh（sinθ = 1）', `${num(t.torque / 10, 0)} μN·m`],
@@ -153,21 +156,21 @@
     return table([
       ['A・B・C', `${num(t.A)}・${num(t.B)}・${num(t.C)} g·cm²`, middle ? 'C が中間' : t.C <= t.B ? 'C が最小' : 'C が最大'],
       ['対称コマとみなした ω<sub>c</sub>', `${num(2 * Math.sqrt(t.I1 * t.torque) / t.C / TAU)} 回/秒`],
-      ['安定な範囲（じく先固定）', rangeText(ranges), 'A ≠ B も考慮'],
+      ['安定な範囲（軸先固定）', rangeText(ranges), 'A ≠ B も考慮'],
       [`いまの ${num(t.omega / TAU, 0)} 回/秒`, low !== null ? '下限より速い' : '立てない速さ'],
-    ]) + (middle ? '<p>C が A と B の中間にある形。上限はじく先が動かない場合の値で、すべるじく先では上限をこえても立つことが多い。</p>' : '');
+    ]) + (middle ? '<p>C が A と B の中間にある形。上限は軸先が動かない場合の値で、すべる軸先では上限をこえても立つことが多い。</p>' : '');
   });
 
   const liveOffset = () => liveTop((t0, ctx) => {
     const pivot = ctx.guess || { x: ctx.shape.centroid.x + SAMPLE_OFFSET_MM / 10 / ctx.unitCm, y: ctx.shape.centroid.y };
     const t = theoryAt(ctx, pivot), e = t.offset, d = Math.hypot(pivot.x - ctx.shape.centroid.x, pivot.y - ctx.shape.centroid.y) * ctx.unitCm;
     const slip = e > 1e-4 ? Math.sqrt(t.friction * t.gravity / e) / TAU : null;
-    return `<p>${ctx.guess ? 'よそうの点にじくをさした場合。' : `よそうの点がないため、${SAMPLE_OFFSET_MM} mm ずらした例。`}</p>` + table([
-      ['板の重心とじくの距離', `${num(d * 10)} mm`],
-      ['全体の重心とじくの距離 e', `${num(e * 10)} mm`, 'じくの重さをふくむ'],
+    return `<p>${ctx.guess ? '予想の点に軸をさした場合。' : `予想の点がないため、${SAMPLE_OFFSET_MM} mm ずらした例。`}</p>` + table([
+      ['板の重心と軸の距離', `${num(d * 10)} mm`],
+      ['全体の重心と軸の距離 e', `${num(e * 10)} mm`, '軸の重さをふくむ'],
       ['遠心力 Meω²', `${num(t.mass * e * t.omega ** 2 / 1e5, 3)} N`],
       ['重さ Mg', `${num(t.mass * t.gravity / 1e5, 3)} N`],
-      ['比 eω²/g', `${num(e * t.omega ** 2 / t.gravity, 2)} 倍`, `${t.friction} をこえると じく先がすべる`],
+      ['比 eω²/g', `${num(e * t.omega ** 2 / t.gravity, 2)} 倍`, `${t.friction} をこえると 軸先がすべる`],
       ['すべりはじめる回転数', slip === null ? '―（ずれなし）' : `${num(slip)} 回/秒`],
     ]);
   }, '');
@@ -176,7 +179,7 @@
     const limit = lowerLimit(t), r = Math.sqrt(t.plate.area / Math.PI);
     return figDecay(t, limit) + table([
       ['空気のトルク（はじめ）', `${num(t.air * t.omega ** 2 / 10, 2)} μN·m`],
-      ['じく先のトルク', `${num(t.tip / 10, 2)} μN·m`, '速さによらず一定'],
+      ['軸先のトルク', `${num(t.tip / 10, 2)} μN·m`, '速さによらず一定'],
       ['両者が等しくなる速さ', `${num(Math.sqrt(t.tip / t.air) / TAU)} 回/秒`],
       ['レイノルズ数 R²ω/ν', num(r * r * t.omega / AIR_VISCOSITY, 0), '同じ面積の円板で換算'],
       ['回転のエネルギー ½Cω²', `${num(t.C * t.omega ** 2 / 2 / 1e4, 1)} mJ`],
@@ -187,8 +190,8 @@
   const liveSim = () => liveTop(t => table([
     ['1きざみの回転角', `${num(t.omega / 2000 * 180 / Math.PI, 2)}°`, 'Δt = 1/2000 秒'],
     ['1回転あたりの計算回数', `${num(2000 / (t.omega / TAU), 0)} 回`],
-    ['板の高さ・じくの全長', `${num(t.dim.plateY * 10)}・${num(t.dim.length * 10)} mm`],
-    ['じく先の丸みの半径', `${num(t.dim.tipR * 10, 2)} mm`],
+    ['板の高さ・軸の全長', `${num(t.dim.plateY * 10)}・${num(t.dim.length * 10)} mm`],
+    ['軸先の丸みの半径', `${num(t.dim.tipR * 10, 2)} mm`],
   ]));
 
   /* ---------- 解説文 ---------- */
@@ -204,7 +207,7 @@
         <p>同じ内容の言いかえ：</p>
         <ul>
           <li><b>つりあい</b>：∬ (<b>r</b> − <b>r</b>${sub(G)}) dA = 0。重心を通るどの直線のまわりでも、重力のモーメントの合計が 0。1点で支えて水平につりあう点。</li>
-          <li><b>最小</b>：∬ |<b>r</b> − <b>a</b>|² dA を最小にする点 <b>a</b>。重心にじくをさすと、じくまわりの慣性モーメントが最小。</li>
+          <li><b>最小</b>：∬ |<b>r</b> − <b>a</b>|² dA を最小にする点 <b>a</b>。重心に軸をさすと、軸まわりの慣性モーメントが最小。</li>
         </ul>
         <h4>多角形の公式（シューレース公式）</h4>
         ${figShoelace}
@@ -247,7 +250,7 @@
       key: 'inertia', title: ['慣性モーメントと主軸', 'まわりやすさの ひみつ'],
       detail: () => `
         <h4>定義</h4>
-        <p>慣性モーメントは回転の変えにくさ。じくからの距離 r の 2 乗で重みを付けた質量の合計。直線運動の質量にあたる量。</p>
+        <p>慣性モーメントは回転の変えにくさ。軸からの距離 r の 2 乗で重みを付けた質量の合計。直線運動の質量にあたる量。</p>
         ${eq('I = ∫ r² dm、　L = Iω、　E = ½ Iω²')}
         <p>同じ質量なら、外側に材料がある形ほど大きい。半径 R の円板は ½MR²、辺 a・b の長方形は M(a² + b²)/12。相似な板を k 倍に拡大すると（厚さ一定）、質量は k² 倍、I は k⁴ 倍。</p>
         <h4>多角形の 2 次モーメント</h4>
@@ -255,10 +258,10 @@
         ${eq(`S${sub('xx')} = ∬ x² dA = ${fr('1', '12')} Σ (x${sub('i')}² + x${sub('i')}x${sub(i1)} + x${sub(i1)}²) w${sub('i')}`)}
         ${eq(`S${sub('xy')} = ∬ xy dA = ${fr('1', '24')} Σ (x${sub('i')}y${sub(i1)} + 2x${sub('i')}y${sub('i')} + 2x${sub(i1)}y${sub(i1)} + x${sub(i1)}y${sub('i')}) w${sub('i')}`)}
         <h4>直交軸の定理</h4>
-        <p>薄い板では、面に垂直なじくまわりの値が、面内の直交する 2 軸まわりの値の和（σ は面密度）。</p>
+        <p>薄い板では、面に垂直な軸まわりの値が、面内の直交する 2 軸まわりの値の和（σ は面密度）。</p>
         ${eq(`I${sub('z')} = σ ∬ (x² + y²) dA = σ(S${sub('xx')} + S${sub('yy')}) = I${sub('x')} + I${sub('y')}`)}
         <h4>平行軸の定理</h4>
-        <p>重心から d だけはなれた平行なじくまわりの値：</p>
+        <p>重心から d だけはなれた平行な軸まわりの値：</p>
         ${eq(`I = I${sub(G)} + Md²`)}
         <p>r² = |<b>r</b>${sub(G)} + <b>r</b>′|² を展開した交差項 2<b>r</b>${sub(G)}·∫<b>r</b>′dm が、重心の定義により 0 になるため。</p>
         <h4>慣性テンソルと主軸</h4>
@@ -285,11 +288,11 @@
         ${eq(`A ω̇₁ − (B − C) ω₂ω₃ = N₁`)}${eq(`B ω̇₂ − (C − A) ω₃ω₁ = N₂`)}${eq(`C ω̇₃ − (A − B) ω₁ω₂ = N₃`)}
         <h4>なぜ倒れずに首をふるか</h4>
         ${figTop}
-        <p>かたむき θ のとき、じく先まわりの重力のトルクは大きさ Mgh sinθ、向きは水平でじくに垂直。d<b>L</b> = <b>N</b>dt なので、L は下ではなく<b>横</b>に動く。じくが円をえがくこの運動が歳差運動。水平成分 L sinθ が角速度 Ω でまわることから</p>
+        <p>かたむき θ のとき、軸先まわりの重力のトルクは大きさ Mgh sinθ、向きは水平で軸に垂直。d<b>L</b> = <b>N</b>dt なので、L は下ではなく<b>横</b>に動く。軸が円をえがくこの運動が歳差運動。水平成分 L sinθ が角速度 Ω でまわることから</p>
         ${eq(`ΩL sinθ = Mgh sinθ　⇒　Ω ≒ ${fr('Mgh', 'Cω')}`)}
         <p>θ によらず、回転がおそくなるほど首ふりは速い。向きはコマの回転と同じ。</p>
         <h4>ラグランジアンによる厳密な扱い</h4>
-        <p>A = B = I₁ の対称コマ、じく先固定（ラグランジュのコマ）。φ は首ふり、ψ は自転の角度。</p>
+        <p>A = B = I₁ の対称コマ、軸先固定（ラグランジュのコマ）。φ は首ふり、ψ は自転の角度。</p>
         ${eq('𝓛 = ½ I₁(θ̇² + φ̇² sin²θ) + ½ C(ψ̇ + φ̇ cosθ)² − Mgh cosθ')}
         <p>φ と ψ は 𝓛 に直接現れないため、対応する角運動量が保存。摩擦がなければエネルギーも保存。</p>
         ${eq(`p${sub('ψ')} = C(ψ̇ + φ̇ cosθ) = Cω`)}${eq(`p${sub('φ')} = I₁φ̇ sin²θ + Cω cosθ`)}
@@ -326,7 +329,7 @@
           <li>全体を k 倍に拡大：ω${sub('c')} は 1/${sq('k')} 倍。大きいコマほどゆっくりでも立つ。</li>
         </ul>
         <h4>細長い形（A ≠ B）</h4>
-        <p>A・B はじく先を通る横むきの主慣性モーメント。じくの小さなかたむきを、コマといっしょにまわる座標 (u, v) で線形化：</p>
+        <p>A・B は軸先を通る横むきの主慣性モーメント。軸の小さなかたむきを、コマといっしょにまわる座標 (u, v) で線形化：</p>
         ${eq('A ü + (A + B − C)ω v̇ + [(C − B)ω² − Mgh] u = 0')}
         ${eq('B v̈ − (A + B − C)ω u̇ + [(C − A)ω² − Mgh] v = 0')}
         <p>e<sup>λt</sup> を代入した特性方程式：</p>
@@ -335,9 +338,9 @@
         ${eq('k<sub>A</sub> = (C − A)ω² − Mgh、　k<sub>B</sub> = (C − B)ω² − Mgh')}
         <p>安定なのは λ² がどちらも負の実数のとき。条件は b > 0、c > 0、b² > 4ABc の 3 つ。A = B とすると (Cω)² > 4I₁Mgh に戻る。</p>
         <h4>中間軸の不安定</h4>
-        <p>B < C < A では、ω が大きいと k<sub>A</sub> < 0 < k<sub>B</sub> となり c < 0。じく先が動かなければ、<b>速くまわすほど立てない</b>。3 つの主軸のうち中間の軸まわりの回転が不安定という「テニスラケットの定理」（ジャニベコフ効果）と同じ仕組み。</p>
-        <h4>じく先がすべる場合</h4>
-        <p>上の式の前提は、じく先が台の 1 点から動かないこと。すべるじく先では、コマが自分の重心のまわりにまわれる。重心まわりの慣性モーメントは A − Mh²・B − Mh² と小さく、薄い板では C が最大になりやすいため、中間軸の不安定が起きにくい。</p>
+        <p>B < C < A では、ω が大きいと k<sub>A</sub> < 0 < k<sub>B</sub> となり c < 0。軸先が動かなければ、<b>速くまわすほど立てない</b>。3 つの主軸のうち中間の軸まわりの回転が不安定という「テニスラケットの定理」（ジャニベコフ効果）と同じ仕組み。</p>
+        <h4>軸先がすべる場合</h4>
+        <p>上の式の前提は、軸先が台の 1 点から動かないこと。すべる軸先では、コマが自分の重心のまわりにまわれる。重心まわりの慣性モーメントは A − Mh²・B − Mh² と小さく、薄い板では C が最大になりやすいため、中間軸の不安定が起きにくい。</p>
         <p>長方形の板（たて横比 0.4〜0.8、25 回/秒）を 3D 計算で比較すると、摩擦係数 3 では 3 秒以内に転倒、このアプリの 0.3 では 6 秒後も直立。減速して倒れる下限の速さは、すべる場合もほぼ同じ。</p>
         ${liveStability()}`,
       easy: () => `
@@ -348,22 +351,22 @@
         <p>星と、細長い ぼうのような形を かいて、同じ速さで くらべよう。長くまわるのは どっち？</p>`,
     },
     {
-      key: 'offset', title: ['じくのずれと振動', 'じくが ずれると どうなる？'],
+      key: 'offset', title: ['軸のずれと振動', 'じくが ずれると どうなる？'],
       detail: () => `
         <h4>遠心力</h4>
-        <p>じくから e だけずれた重心は、半径 e の円運動。コマといっしょにまわる座標で見ると、外向きの遠心力がはたらく。</p>
+        <p>軸から e だけずれた重心は、半径 e の円運動。コマといっしょにまわる座標で見ると、外向きの遠心力がはたらく。</p>
         ${eq('F = Meω²')}
         <p>回転数が 2 倍で力は 4 倍。力の向きは 1 回転ごとに 1 周し、これが振動。</p>
-        <h4>じく先がすべる条件</h4>
-        <p>じく先の摩擦力の上限は μMg。じくを鉛直に保って円運動を続けるのに必要な力がこれをこえると、じく先がすべる。</p>
+        <h4>軸先がすべる条件</h4>
+        <p>軸先の摩擦力の上限は μMg。軸を鉛直に保って円運動を続けるのに必要な力がこれをこえると、軸先がすべる。</p>
         ${eq(`Meω² > μMg　⇒　ω > ${sq('μg/e')}`)}
         <p>質量は消え、ずれ e だけで決まる。</p>
         <h4>かたむきへの影響</h4>
-        <p>重力はトルク Mge で、遠心力は高さ h に作用してトルク Meω²h で、じくをかたむける。比は hω²/g で、高速回転では遠心力の影響が圧倒的。</p>
+        <p>重力はトルク Mge で、遠心力は高さ h に作用してトルク Meω²h で、軸をかたむける。比は hω²/g で、高速回転では遠心力の影響が圧倒的。</p>
         <h4>静つりあいと動つりあい</h4>
         <ul>
-          <li><b>静つりあい</b>：重心がじくの上にある（e = 0）。止めた状態で確認可。</li>
-          <li><b>動つりあい</b>：じくが慣性主軸と一致（慣性乗積が 0）。じくに垂直な平らな板を重心で通せば、両方を満たす。板がじくに対してななめだと、e = 0 でも L と ω がずれて振動。</li>
+          <li><b>静つりあい</b>：重心が軸の上にある（e = 0）。止めた状態で確認可。</li>
+          <li><b>動つりあい</b>：軸が慣性主軸と一致（慣性乗積が 0）。軸に垂直な平らな板を重心で通せば、両方を満たす。板が軸に対してななめだと、e = 0 でも L と ω がずれて振動。</li>
         </ul>
         <p>自動車のホイールバランス調整、洗濯機の脱水、タービンの設計も同じ問題。</p>
         ${liveOffset()}`,
@@ -378,13 +381,13 @@
       key: 'friction', title: ['減速とまわる時間', 'なぜ 止まるの？'],
       detail: () => `
         <h4>回転を止めるトルク</h4>
-        <p>空気抵抗は ω² に比例、じく先の摩擦は一定としてモデル化。</p>
+        <p>空気抵抗は ω² に比例、軸先の摩擦は一定としてモデル化。</p>
         ${eq(`C ${fr('dω', 'dt')} = −(κω² + τ₀)`)}
         <h4>空気抵抗 κω²</h4>
         <p>半径 r の場所の速さは rω。面が空気から受ける摩擦応力は速さの 2 乗に、トルクはさらに r に比例するため、積分は r³ 型。円板の抵抗係数 C${sub('m')} を使い、円板で通常の式に一致するように定数を決定。</p>
         ${eq(`κ = ${fr('5', '4π')} ρC${sub('m')} ∬ r³ dA　（円板：½ρC${sub('m')}R⁵）`)}
         <p>なめらかな円板の層流での理論値は、両面合計で C${sub('m')} = 3.87/${sq('Re')}（フォン・カルマンの回転円板の流れ）。このアプリでは切り口の抵抗を見こみ、0.08 で固定。</p>
-        <h4>じく先の摩擦 τ₀</h4>
+        <h4>軸先の摩擦 τ₀</h4>
         <p>半径 a の円で一様な圧力でふれていると仮定。a = 0.3 mm、μ = 0.3。</p>
         ${eq(`τ₀ = ∫₀<sup>a</sup> μ ${fr('Mg', 'πa²')} r · 2πr dr = ${fr('2', '3')} μMga`)}
         <h4>微分方程式の解</h4>
@@ -394,7 +397,7 @@
         ${eq(`T = ${fr('C', sq('κτ₀'))} [ arctan(ω₀${sq('κ/τ₀')}) − arctan(ω${sub('c')}${sq('κ/τ₀')}) ]`)}
         <p>ω₀ → ∞ でも T は有限。まわす速さを上げても、時間の伸びは頭打ち。</p>
         <h4>エネルギー</h4>
-        <p>回転のエネルギー ½Cω² は、空気の運動と、じく先の熱に変わる。</p>
+        <p>回転のエネルギー ½Cω² は、空気の運動と、軸先の熱に変わる。</p>
         ${liveFriction()}
         <p>時間は直立が不安定になるまでの値。そこから首ふりが育つ時間が加わり、3D のコマが倒れるのは 1〜2 秒ほど後が典型。細長い形ではこの差が大きい。</p>`,
       easy: () => `
@@ -417,10 +420,10 @@
         <h4>仮定</h4>
         <ul>
           <li>板：厚さ 3 mm、0.7 g/cm³ の木。高さは大きさの 1/4（10 mm 以上）。</li>
-          <li>じく：「じくの太さ」の木の丸棒、0.7 g/cm³。先は丸い。</li>
-          <li>はじめのかたむき 2°。じく先が止まった状態から、じくまわりに回転開始。</li>
+          <li>軸：「軸の直径」の木の丸棒、0.7 g/cm³。先は丸い。</li>
+          <li>はじめのかたむき 2°。軸先が止まった状態から、軸まわりに回転開始。</li>
           <li>空気抵抗と摩擦の強さは概算値。まわる秒数は目安。</li>
-          <li>左右のコマは同じ条件で、ちがいはじくの位置だけ。</li>
+          <li>左右のコマは同じ条件で、ちがいは軸の位置だけ。</li>
           <li>板のふちが台から 0.3 mm 以内に来たら「たおれた」。倒れた後はころがり抵抗を強めて停止させる。</li>
         </ul>
         <h4>理論との比較</h4>
@@ -505,12 +508,12 @@
         <h4>SVG・PDF の仕様</h4>
         <ul>
           <li>単位 mm、線幅 0.1 mm。PDF はベクター形式。</li>
-          <li><span style="color:#e00">赤 = 切断</span>（外形・じくの穴）、<span style="color:#00c">青 = けがき</span>（十字のしるし）。加工機のソフト側で色ごとに出力を設定。</li>
+          <li><span style="color:#e00">赤 = 切断</span>（外形・軸の穴）、<span style="color:#00c">青 = けがき</span>（十字のしるし）。加工機のソフト側で色ごとに出力を設定。</li>
         </ul>
         <h4>穴の直径と焼きしろ（カーフ）</h4>
         <p>レーザーは幅 w の材料を焼き切る。線の中心を切るため、穴は w だけ大きく、外形は w だけ小さく仕上がる。</p>
         ${eq('d<sub>仕上がり</sub> = d<sub>図面</sub> + w')}
-        <p>きつめにする場合は「じぶんで決める」で 0.1〜0.2 mm 小さく指定。材料と出力で変わるため、試し切りで確認。</p>
+        <p>きつめにする場合は「数値で指定」で 0.1〜0.2 mm 小さく指定。材料と出力で変わるため、試し切りで確認。</p>
         <h4>重心への影響</h4>
         <p>計算の前提は、厚さと材質が一様な板。合板の密度のむら・節・塗装は重心をずらす。穴を重心にあけても、重心の位置は不変（重心に対して対称な部分を取りのぞくため）。</p>
         <h4>データの扱い</h4>
@@ -545,6 +548,11 @@
   function applyMode() {
     document.documentElement.dataset.mode = mode;
     for (const b of document.querySelectorAll('[data-set-mode]')) b.setAttribute('aria-pressed', b.dataset.setMode === mode);
+    // <option> の中には要素を置けないので、文を入れかえる
+    for (const o of document.querySelectorAll('option[data-detail]')) {
+      o.dataset.easy = o.dataset.easy || o.textContent;
+      o.textContent = o.dataset[mode];
+    }
     $('topicList').innerHTML = TOPICS.map(t => `<li><button type="button" class="topicBtn" data-info="${t.key}">${titleOf(t)}</button></li>`).join('');
     if ($('infoDlg').open) showTopic(current);
   }
@@ -566,5 +574,5 @@
   $('infoClose').addEventListener('click', () => $('infoDlg').close());
   applyMode();
 
-  globalThis.Explain = { setContext: f => { getContext = f; } };
+  globalThis.Explain = { tx, setContext: f => { getContext = f; } };
 })();

@@ -35,52 +35,52 @@
 
   <section class="panel">
     <div class="step">
-      <h2><span class="num">1</span>形をつくる<button type="button" class="info" data-info="trace" aria-label="形のとりだし方の説明"></button></h2>
+      <h2><span class="num">1</span><span class="easy">形をつくる</span><span class="detail">図形の入力</span><button type="button" class="info" data-info="trace" aria-label="形のとりだし方の説明"></button></h2>
       <p class="hint easy">ゆびやマウスで、<b>ひとふでがき</b>で形をかこう。はなすと自動でとじるよ。いくつかいてもOK。形の中にかくと、あなになるよ。<br>紙にかいた絵を<b>カメラでとって</b>読みこむこともできるよ。</p>
       <p class="hint detail">一筆書きの閉曲線を入力。はなすと自動で閉じる。複数の図形に対応し、図形の内側の輪郭は穴として計算。SVG・DXF・写真の読みこみ可。</p>
       <div class="row">
-        <button id="btnClear" class="btn">🧽 ぜんぶけす</button>
-        <button id="btnUndo" class="btn" disabled>↩ ひとつもどす</button>
-        <button id="btnFile" class="btn">📂 ファイルをよみこむ</button>
-        <button id="btnCamera" class="btn">📷 カメラでとる</button>
+        <button id="btnClear" class="btn">🧽 <span class="easy">ぜんぶけす</span><span class="detail">すべて消去</span></button>
+        <button id="btnUndo" class="btn" disabled>↩ <span class="easy">ひとつもどす</span><span class="detail">元に戻す</span></button>
+        <button id="btnFile" class="btn">📂 <span class="easy">ファイルをよみこむ</span><span class="detail">ファイルを開く</span></button>
+        <button id="btnCamera" class="btn">📷 <span class="easy">カメラでとる</span><span class="detail">カメラで撮影</span></button>
         <input id="file" type="file" accept=".svg,.dxf,image/*" hidden>
         <input id="camera" type="file" accept="image/*" capture="environment" hidden>
       </div>
       <div class="row">
-        <span class="label">みほん：</span>
-        <button class="btn small" data-preset="star">★ ほし</button>
+        <span class="label"><span class="easy">みほん：</span><span class="detail">見本：</span></span>
+        <button class="btn small" data-preset="star">★ <span class="easy">ほし</span><span class="detail">星形</span></button>
         <button class="btn small" data-preset="heart">♥ ハート</button>
-        <button class="btn small" data-preset="elephant">🐘 ぞう</button>
-        <button class="btn small" data-preset="whale">🐋 くじら</button>
-        <button class="btn small" data-preset="duck">🦆 あひる</button>
-        <button class="btn small" data-preset="cat">🐈 ねこ</button>
-        <button class="btn small" data-preset="dino">🦕 きょうりゅう</button>
+        <button class="btn small" data-preset="elephant">🐘 <span class="easy">ぞう</span><span class="detail">ゾウ</span></button>
+        <button class="btn small" data-preset="whale">🐋 <span class="easy">くじら</span><span class="detail">クジラ</span></button>
+        <button class="btn small" data-preset="duck">🦆 <span class="easy">あひる</span><span class="detail">アヒル</span></button>
+        <button class="btn small" data-preset="cat">🐈 <span class="easy">ねこ</span><span class="detail">ネコ</span></button>
+        <button class="btn small" data-preset="dino">🦕 <span class="easy">きょうりゅう</span><span class="detail">恐竜</span></button>
         <button class="btn small" data-preset="hokkaido">🗾 北海道</button>
       </div>
-      <label class="check"><input id="smooth" type="checkbox" checked> 線をなめらかにする</label>
+      <label class="check"><input id="smooth" type="checkbox" checked> <span class="easy">線をなめらかにする</span><span class="detail">輪郭を平滑化（Chaikin 法）</span></label>
     </div>
 
     <div class="step">
-      <h2><span class="num">2</span><ruby>重心<rt>じゅうしん</rt></ruby>をさがす<button type="button" class="info" data-info="centroid" aria-label="重心の説明"></button></h2>
+      <h2><span class="num">2</span><span class="easy"><ruby>重心<rt>じゅうしん</rt></ruby>をさがす</span><span class="detail">重心の計算</span><button type="button" class="info" data-info="centroid" aria-label="重心の説明"></button></h2>
       <p class="hint easy">重心はどこかな？ 形の上を<b>タップしてよそう</b>してから、こたえを見よう。</p>
       <p class="hint detail">厚さと密度が一様な板の面積重心を、輪郭の座標から計算。形の上をタップして予想点を置くと、ずれを mm で表示。</p>
-      <button id="btnReveal" class="btn primary" disabled>🔍 こたえを見る</button>
+      <button id="btnReveal" class="btn primary" disabled>🔍 <span class="easy">こたえを見る</span><span class="detail">重心を計算</span></button>
       <p id="result"></p>
     </div>
 
     <div class="step">
-      <h2><span class="num">3</span>まわしてみる<button type="button" class="info" data-info="motion" aria-label="コマの運動の説明"></button></h2>
+      <h2><span class="num">3</span><span class="easy">まわしてみる</span><span class="detail">3Dシミュレーション</span><button type="button" class="info" data-info="motion" aria-label="コマの運動の説明"></button></h2>
       <p class="hint easy">じくをさしたコマを、たおれて止まるまで まわすよ。<b>重心</b>と<b>よそう</b>を ならべて くらべよう。</p>
-      <p class="hint detail">剛体の運動方程式を数値積分。じくを重心に通したコマと予想点に通したコマを同じ条件で同時に回し、歳差・減速・転倒を比較。</p>
+      <p class="hint detail">剛体の運動方程式を数値積分。軸を重心に通したコマと予想点に通したコマを同じ条件で同時に回し、歳差・減速・転倒を比較。</p>
       <div class="row">
-        <button id="btnSpin" class="btn primary" disabled>🌀 3Dでまわす</button>
+        <button id="btnSpin" class="btn primary" disabled>🌀 <span class="easy">3Dでまわす</span><span class="detail">シミュレーション開始</span></button>
       </div>
     </div>
 
     <div class="step">
-      <h2><span class="num">4</span>コマにする<button type="button" class="info" data-info="make" aria-label="レーザー加工と出力の説明"></button></h2>
+      <h2><span class="num">4</span><span class="easy">コマにする</span><span class="detail">寸法と出力</span><button type="button" class="info" data-info="make" aria-label="レーザー加工と出力の説明"></button></h2>
       <div class="field">
-        <label for="size">大きさ（ぜんたいのいちばん長いところ）</label>
+        <label for="size"><span class="easy">大きさ（ぜんたいのいちばん長いところ）</span><span class="detail">大きさ（全体の長辺）</span></label>
         <div class="row">
           <input id="size" type="range" min="20" max="200" step="1" value="60">
           <input id="sizeNum" type="number" min="10" max="500" step="1" value="60"> mm
@@ -88,32 +88,32 @@
         <p id="dims" class="hint"></p>
       </div>
       <div class="field">
-        <label for="markMode">重心のしるし</label>
+        <label for="markMode"><span class="easy">重心のしるし</span><span class="detail">重心の表示</span></label>
         <select id="markMode">
-          <option value="hole">じくのあなをあける</option>
-          <option value="cross">十字のしるしだけ</option>
+          <option value="hole" data-detail="軸穴">じくのあなをあける</option>
+          <option value="cross" data-detail="十字マークのみ">十字のしるしだけ</option>
           <option value="none">なし</option>
         </select>
       </div>
       <div class="field" id="shaftField">
-        <label for="shaft">じくの太さ</label>
+        <label for="shaft"><span class="easy">じくの太さ</span><span class="detail">軸の直径</span></label>
         <div class="row">
           <select id="shaft">
-            <option value="2.2">つまようじ（2.2 mm）</option>
-            <option value="3" selected>竹ぐし・丸ぼう（3 mm）</option>
-            <option value="4">丸ぼう（4 mm）</option>
-            <option value="5">丸ぼう（5 mm）</option>
-            <option value="6">丸ぼう（6 mm）</option>
-            <option value="custom">じぶんで決める</option>
+            <option value="2.2" data-detail="つまようじ（2.2 mm）">つまようじ（2.2 mm）</option>
+            <option value="3" data-detail="竹串・丸棒（3 mm）" selected>竹ぐし・丸ぼう（3 mm）</option>
+            <option value="4" data-detail="丸棒（4 mm）">丸ぼう（4 mm）</option>
+            <option value="5" data-detail="丸棒（5 mm）">丸ぼう（5 mm）</option>
+            <option value="6" data-detail="丸棒（6 mm）">丸ぼう（6 mm）</option>
+            <option value="custom" data-detail="数値で指定">じぶんで決める</option>
           </select>
           <span id="shaftCustomWrap" hidden><input id="shaftCustom" type="number" min="0.5" max="20" step="0.1" value="3"> mm</span>
         </div>
       </div>
       <div class="pdfBox">
-        <label class="check"><input id="pdfTile" type="checkbox"> A4いっぱいに<b>複製</b>してならべる（SVG・PDF共通）</label>
-        <p class="hint">ならべ方の数学<button type="button" class="info" data-info="nest" aria-label="ならべ方の説明"></button></p>
+        <label class="check"><input id="pdfTile" type="checkbox"> <span class="easy">A4いっぱいに<b>複製</b>してならべる（SVG・PDF共通）</span><span class="detail">A4 に<b>複製</b>して敷きつめる（SVG・PDF共通）</span></label>
+        <p class="hint"><span class="easy">ならべ方の ひみつ</span><span class="detail">敷きつめの数学</span><button type="button" class="info" data-info="nest" aria-label="ならべ方の説明"></button></p>
         <div class="row" id="pdfGapRow" hidden>
-          <label for="pdfGap">形と形のすきま</label>
+          <label for="pdfGap"><span class="easy">形と形のすきま</span><span class="detail">図形の間隔</span></label>
           <input id="pdfGap" type="number" min="0" max="20" step="0.5" value="2"> mm
         </div>
         <button id="btnDownload" class="btn primary" disabled>⬇ SVGをダウンロード</button>
@@ -132,59 +132,60 @@
 </main>
 
 <dialog id="imgDlg">
-  <h2>しゃしんから形をとりだす</h2>
-  <p class="hint">✂ 白いわくの<b>かど</b>をひっぱって、形のまわりだけを切りぬこう。（わくの中をひっぱると移動）<br>物の写真は、<b>わくのふちが背景だけ</b>になるようにしてね。</p>
+  <h2><span class="easy">しゃしんから形をとりだす</span><span class="detail">画像から輪郭を抽出</span></h2>
+  <p class="hint detail">✂ 白い枠の角をドラッグして範囲を指定。枠内のドラッグで移動。<br>物の写真では、枠のふちに背景だけが入るように調整。</p>
+  <p class="hint easy">✂ 白いわくの<b>かど</b>をひっぱって、形のまわりだけを切りぬこう。（わくの中をひっぱると移動）<br>物の写真は、<b>わくのふちが背景だけ</b>になるようにしてね。</p>
   <div id="imgWrap"><canvas id="imgCanvas"></canvas></div>
   <p id="imgInfo" role="status"></p>
   <div class="field">
-    <label for="imgMode">とりだしかた</label>
+    <label for="imgMode"><span class="easy">とりだしかた</span><span class="detail">抽出方法</span></label>
     <select id="imgMode">
-      <option value="auto">じどう</option>
-      <option value="line">線でかいた絵（線の内がわを形にする）</option>
-      <option value="object">物の写真（背景とちがう色の物を形にする）</option>
+      <option value="auto" data-detail="自動判定">じどう</option>
+      <option value="line" data-detail="線画（線の内側を図形とする）">線でかいた絵（線の内がわを形にする）</option>
+      <option value="object" data-detail="物の写真（背景と色が違う部分を図形とする）">物の写真（背景とちがう色の物を形にする）</option>
     </select>
   </div>
   <div class="field">
-    <label for="imgThresh">ひろいやすさ（うすい線・背景に近い色は右へ）</label>
+    <label for="imgThresh"><span class="easy">ひろいやすさ（うすい線・背景に近い色は右へ）</span><span class="detail">検出感度（薄い線・背景に近い色は右へ）</span></label>
     <input id="imgThresh" type="range" min="5" max="45" step="1" value="32">
   </div>
   <div class="field">
-    <label for="imgGap">とぎれをつなぐ強さ（とじないときは右へ）</label>
+    <label for="imgGap"><span class="easy">とぎれをつなぐ強さ（とじないときは右へ）</span><span class="detail">途切れの補間幅（輪郭が閉じない場合は右へ）</span></label>
     <input id="imgGap" type="range" min="0" max="20" step="1" value="0">
   </div>
   <div class="row">
-    <button id="imgOk" class="btn primary">この形でOK</button>
-    <button id="imgCropReset" class="btn">わくをもどす</button>
-    <button id="imgCancel" class="btn">やめる</button>
+    <button id="imgOk" class="btn primary"><span class="easy">この形でOK</span><span class="detail">この輪郭を使う</span></button>
+    <button id="imgCropReset" class="btn"><span class="easy">わくをもどす</span><span class="detail">範囲をリセット</span></button>
+    <button id="imgCancel" class="btn"><span class="easy">やめる</span><span class="detail">キャンセル</span></button>
   </div>
 </dialog>
 
 <dialog id="topDlg">
-  <h2>コマをまわそう<button type="button" class="info" data-info="motion" aria-label="コマの運動の説明"></button></h2>
+  <h2><span class="easy">コマをまわそう</span><span class="detail">コマの運動シミュレーション</span><button type="button" class="info" data-info="motion" aria-label="コマの運動の説明"></button></h2>
   <div id="topPanes">
     <figure id="topPaneC">
-      <figcaption>重心にじく</figcaption>
+      <figcaption><span class="easy">重心にじく</span><span class="detail">軸：重心</span></figcaption>
       <canvas id="topCanvasC"></canvas>
       <p id="topStateC" class="topState"></p><p id="topSpeedC" class="topSpeed"></p>
     </figure>
     <figure id="topPaneG">
-      <figcaption>よそうにじく</figcaption>
+      <figcaption><span class="easy">よそうにじく</span><span class="detail">軸：予想点</span></figcaption>
       <canvas id="topCanvasG"></canvas>
       <p id="topStateG" class="topState"></p><p id="topSpeedG" class="topSpeed"></p>
     </figure>
   </div>
   <p id="topMsg" role="status"></p>
   <div class="field" id="topShapeField">
-    <label for="topShape">まわす形</label>
+    <label for="topShape"><span class="easy">まわす形</span><span class="detail">対象の図形</span></label>
     <select id="topShape"></select>
   </div>
   <div class="field">
-    <label for="topTurns">まわす速さ（1秒に <span id="topTurnsNum">15</span> 回転）</label>
+    <label for="topTurns"><span class="easy">まわす速さ</span><span class="detail">初期回転数</span>（1秒に <span id="topTurnsNum">15</span> 回転）</label>
     <input id="topTurns" type="range" min="3" max="30" step="1" value="15">
   </div>
   <div class="row">
-    <button id="topAgain" class="btn primary">🌀 もういちど</button>
-    <button id="topClose" class="btn">とじる</button>
+    <button id="topAgain" class="btn primary">🌀 <span class="easy">もういちど</span><span class="detail">再実行</span></button>
+    <button id="topClose" class="btn"><span class="easy">とじる</span><span class="detail">閉じる</span></button>
   </div>
 </dialog>
 
@@ -199,7 +200,7 @@
   <div id="infoBody"></div>
   <div class="row infoFoot">
     <button id="infoPrev" class="btn small">← 前</button>
-    <button id="infoClose" class="btn small">とじる</button>
+    <button id="infoClose" class="btn small"><span class="easy">とじる</span><span class="detail">閉じる</span></button>
     <button id="infoNext" class="btn small">次 →</button>
   </div>
 </dialog>
@@ -209,8 +210,8 @@
 <script src="trace.js"></script>
 <script src="nest.js"></script>
 <script src="top-physics.js"></script>
-<script src="top-view.js"></script>
 <script src="explain.js"></script>
+<script src="top-view.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
