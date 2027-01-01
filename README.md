@@ -22,6 +22,10 @@
 
 見出しの ⓘ と「くわしい説明」の一覧から解説を開く。話題は、重心、慣性モーメント、運動方程式と歳差、倒れない条件、じくのずれ、減速、3Dシミュレーション、輪郭抽出、敷きつめ、レーザー加工。解説文は `explain.js` の `TOPICS`、数値は `top-physics.js` の `theory`。
 
+## 全画面表示
+
+画面上の「ぜんがめん」ボタンで切り替え（`fullscreen.js`）。対応しないブラウザ（iPhone など）ではボタンを出さない。
+
 ## 読みこみ対応
 
 - SVG：`path` / `polygon` / `polyline` / `rect` / `circle` / `ellipse`（transform 対応、`use` は非対応）
