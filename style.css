@@ -9,6 +9,8 @@ header { position: relative; background: #2b7de9; color: #fff; padding: 10px 16p
 header h1 { margin: 0; font-size: 1.5rem; }
 header p { margin: 0; font-size: .95rem; }
 rt { font-size: .55em; }
+footer { padding: 8px 16px 24px; text-align: center; }
+footer a { display: inline-block; padding: 8px; color: #1d5fb8; font-weight: bold; }
 
 main {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
